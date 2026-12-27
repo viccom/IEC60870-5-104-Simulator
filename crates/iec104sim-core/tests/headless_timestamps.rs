@@ -16,7 +16,10 @@ use tokio::time::{sleep, Duration};
 /// + CP56Time2a 7 字节 = 23 字节,且 type id 字节为 30。
 #[tokio::test]
 async fn tb_frames_carry_cp56time2a() {
-    let ops = RemoteOperationConfig { gi_include_timestamped: true, ..Default::default() };
+    let ops = RemoteOperationConfig {
+        gi_include_timestamped: true,
+        ..Default::default()
+    };
     let pair = Pair::spawn_with(ops, 3).await;
 
     pair.master.conn.send_interrogation(1).await.unwrap();
@@ -46,7 +49,9 @@ async fn tb_frames_carry_cp56time2a() {
     // master 端 received_data 中,IOA=1 / M_SP_TB_1 这点的 timestamp 应非 None。
     let data = pair.master.conn.received_data.read().await;
     let map = data.ca_map(1).expect("CA=1");
-    let tb_point = map.get(1, AsduTypeId::MSpTb1).expect("master 应收到 TB 类型点");
+    let tb_point = map
+        .get(1, AsduTypeId::MSpTb1)
+        .expect("master 应收到 TB 类型点");
     assert!(tb_point.timestamp.is_some(), "TB 点必须带 timestamp");
     drop(data);
 
@@ -56,7 +61,10 @@ async fn tb_frames_carry_cp56time2a() {
 /// NA 帧(无时标)的字节长度比 TB 短 7。比较同一 GI 中的 type=1 帧与 type=30 帧长度差。
 #[tokio::test]
 async fn na_frame_is_7_bytes_shorter_than_tb() {
-    let ops = RemoteOperationConfig { gi_include_timestamped: true, ..Default::default() };
+    let ops = RemoteOperationConfig {
+        gi_include_timestamped: true,
+        ..Default::default()
+    };
     let pair = Pair::spawn_with(ops, 1).await;
 
     pair.master.conn.send_interrogation(1).await.unwrap();
@@ -64,11 +72,23 @@ async fn na_frame_is_7_bytes_shorter_than_tb() {
     sleep(Duration::from_millis(300)).await;
 
     let frames = collect_iframe_bytes(&pair.log, Direction::Rx).await;
-    let na = frames.iter().find(|f| f.len() >= 7 && f[6] == 1).cloned()
+    let na = frames
+        .iter()
+        .find(|f| f.len() >= 7 && f[6] == 1)
+        .cloned()
         .expect("找不到 M_SP_NA_1 帧");
-    let tb = frames.iter().find(|f| f.len() >= 7 && f[6] == 30).cloned()
+    let tb = frames
+        .iter()
+        .find(|f| f.len() >= 7 && f[6] == 30)
+        .cloned()
         .expect("找不到 M_SP_TB_1 帧");
-    assert_eq!(tb.len(), na.len() + 7, "TB 比 NA 多 7 字节时标 (NA={}, TB={})", na.len(), tb.len());
+    assert_eq!(
+        tb.len(),
+        na.len() + 7,
+        "TB 比 NA 多 7 字节时标 (NA={}, TB={})",
+        na.len(),
+        tb.len()
+    );
 
     pair.shutdown().await;
 }
@@ -86,7 +106,9 @@ async fn default_spontaneous_emits_only_na() {
     loop {
         sleep(Duration::from_millis(400)).await;
         let cur = pair.master.conn.received_data.read().await.current_seq();
-        if cur == last { break; }
+        if cur == last {
+            break;
+        }
         last = cur;
     }
     pair.log.clear().await;
@@ -94,13 +116,12 @@ async fn default_spontaneous_emits_only_na() {
     {
         let mut stations = pair.slave.server.stations.write().await;
         let st = stations.get_mut(&1).unwrap();
-        st.data_points
-            .get_mut(1, AsduTypeId::MSpNa1)
-            .unwrap()
-            .value = DataPointValue::SinglePoint { value: true };
+        st.data_points.get_mut(1, AsduTypeId::MSpNa1).unwrap().value =
+            DataPointValue::SinglePoint { value: true };
         st.data_points.mark_changed(1, AsduTypeId::MSpNa1);
     }
-    pair.slave.server
+    pair.slave
+        .server
         .queue_spontaneous(1, &[(1, AsduTypeId::MSpNa1)])
         .await;
     sleep(Duration::from_millis(400)).await;
@@ -110,7 +131,11 @@ async fn default_spontaneous_emits_only_na() {
     let spont: Vec<_> = frames.iter().filter(|f| f.len() > 8 && f[8] == 3).collect();
     let has_tb = spont.iter().any(|f| f[6] == 30);
     let has_na = spont.iter().any(|f| f[6] == 1);
-    assert!(has_na, "默认 spontaneous 应有 NA type=1, frames={:?}", spont.len());
+    assert!(
+        has_na,
+        "默认 spontaneous 应有 NA type=1, frames={:?}",
+        spont.len()
+    );
     assert!(!has_tb, "默认 spontaneous 不应有 TB type=30 (同步开关全关)");
 
     pair.shutdown().await;

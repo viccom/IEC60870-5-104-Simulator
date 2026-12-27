@@ -56,14 +56,9 @@ async fn gi_80k_points_completes_within_window() {
 
     // 等 master 收齐 GI 范围内的 IOA。with_default_points 建 8 NA 类型,但 GI 只召唤
     // 7 个过程量分类(累积量除外),master.received_data 内 GI 条目数 = GI_POINTS。
-    let count = wait_for_ioa_count(
-        &master.conn,
-        1,
-        GI_POINTS,
-        Duration::from_secs(5),
-    )
-    .await
-    .expect("master 应收齐 35,000 个 (IOA, type) 条目");
+    let count = wait_for_ioa_count(&master.conn, 1, GI_POINTS, Duration::from_secs(5))
+        .await
+        .expect("master 应收齐 35,000 个 (IOA, type) 条目");
     assert!(count >= GI_POINTS, "count = {} 应 >= {}", count, GI_POINTS);
 
     // SQ=1 启用后实际 I 帧数应远低于点位数。8w 点理论上能压到几千帧以内。

@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-  iec104sim_app_lib::run();
+    iec104sim_app_lib::run();
 }

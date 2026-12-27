@@ -127,9 +127,15 @@ pub struct Socks5Config {
     pub remote_dns: bool,
 }
 
-fn default_socks5_proxy_address() -> String { "127.0.0.1".to_string() }
-fn default_socks5_proxy_port() -> u16 { 1080 }
-fn default_socks5_remote_dns() -> bool { true }
+fn default_socks5_proxy_address() -> String {
+    "127.0.0.1".to_string()
+}
+fn default_socks5_proxy_port() -> u16 {
+    1080
+}
+fn default_socks5_remote_dns() -> bool {
+    true
+}
 
 impl Default for Socks5Config {
     fn default() -> Self {
@@ -151,7 +157,14 @@ impl std::fmt::Debug for Socks5Config {
             .field("proxy_address", &self.proxy_address)
             .field("proxy_port", &self.proxy_port)
             .field("username", &self.username)
-            .field("password", &if self.password.is_empty() { "" } else { "<redacted>" })
+            .field(
+                "password",
+                &if self.password.is_empty() {
+                    ""
+                } else {
+                    "<redacted>"
+                },
+            )
             .field("remote_dns", &self.remote_dns)
             .finish()
     }
@@ -171,7 +184,9 @@ impl Socks5Config {
             return Err("proxy port must be between 1 and 65535".to_string());
         }
         if self.username.is_empty() != self.password.is_empty() {
-            return Err("username and password must either both be set or both be empty".to_string());
+            return Err(
+                "username and password must either both be set or both be empty".to_string(),
+            );
         }
         if self.username.as_bytes().len() > u8::MAX as usize {
             return Err("username must not exceed 255 UTF-8 bytes".to_string());
@@ -228,9 +243,7 @@ fn socks5_reply_message(code: u8) -> &'static str {
 }
 
 fn socks5_io<T>(result: std::io::Result<T>, action: &str) -> Result<T, MasterError> {
-    result.map_err(|error| {
-        MasterError::ConnectionError(format!("SOCKS5 {action} failed: {error}"))
-    })
+    result.map_err(|error| MasterError::ConnectionError(format!("SOCKS5 {action} failed: {error}")))
 }
 
 /// Establish a TCP tunnel through a SOCKS5 proxy.
@@ -241,9 +254,9 @@ fn connect_via_socks5(
     target_port: u16,
     timeout: std::time::Duration,
 ) -> Result<TcpStream, MasterError> {
-    config
-        .validate()
-        .map_err(|error| MasterError::ConnectionError(format!("invalid SOCKS5 configuration: {error}")))?;
+    config.validate().map_err(|error| {
+        MasterError::ConnectionError(format!("invalid SOCKS5 configuration: {error}"))
+    })?;
 
     let mut stream = connect_endpoint(config.proxy_address.trim(), config.proxy_port, timeout)
         .map_err(|error| {
@@ -430,12 +443,10 @@ impl MasterStream {
     fn try_clone(&self) -> std::io::Result<Self> {
         match self {
             MasterStream::Plain(s) => Ok(MasterStream::Plain(s.try_clone()?)),
-            MasterStream::Tls(_) => {
-                Err(std::io::Error::new(
-                    std::io::ErrorKind::Unsupported,
-                    "TLS stream cannot be cloned",
-                ))
-            }
+            MasterStream::Tls(_) => Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "TLS stream cannot be cloned",
+            )),
         }
     }
 
@@ -601,16 +612,36 @@ pub struct MasterConfig {
     pub broadcast_address: u16,
 }
 
-fn default_t0() -> u32 { 30 }
-pub fn default_channel_retry_s() -> u32 { 5 }
-fn default_t1() -> u32 { 15 }
-fn default_t2() -> u32 { 10 }
-fn default_t3() -> u32 { 20 }
-fn default_k() -> u16 { 12 }
-fn default_w() -> u16 { 8 }
-fn default_qoi_value() -> u8 { 20 }
-fn default_qcc_value() -> u8 { 5 }
-fn default_broadcast_address() -> u16 { 0xFFFF }
+fn default_t0() -> u32 {
+    30
+}
+pub fn default_channel_retry_s() -> u32 {
+    5
+}
+fn default_t1() -> u32 {
+    15
+}
+fn default_t2() -> u32 {
+    10
+}
+fn default_t3() -> u32 {
+    20
+}
+fn default_k() -> u16 {
+    12
+}
+fn default_w() -> u16 {
+    8
+}
+fn default_qoi_value() -> u8 {
+    20
+}
+fn default_qcc_value() -> u8 {
+    5
+}
+fn default_broadcast_address() -> u16 {
+    0xFFFF
+}
 
 impl Default for MasterConfig {
     fn default() -> Self {
@@ -643,7 +674,12 @@ impl MasterConfig {
     /// Returns the fields that were corrected (empty ⇒ already valid).
     pub fn normalize_timing(&mut self) -> Vec<crate::timing::TimingCorrection> {
         let (out, changes) = crate::timing::correct_timing(crate::timing::TimingParams {
-            t0: self.t0, t1: self.t1, t2: self.t2, t3: self.t3, k: self.k, w: self.w,
+            t0: self.t0,
+            t1: self.t1,
+            t2: self.t2,
+            t3: self.t3,
+            k: self.k,
+            w: self.w,
         });
         self.t0 = out.t0;
         self.t1 = out.t1;
@@ -673,7 +709,9 @@ pub struct MasterReceivedData {
 }
 
 impl MasterReceivedData {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Insert/update a data point under the given CA, stamping it with
     /// the connection-wide seq.
@@ -686,7 +724,9 @@ impl MasterReceivedData {
         map.points.insert((point.ioa, point.asdu_type), point);
     }
 
-    pub fn current_seq(&self) -> u64 { self.seq_counter }
+    pub fn current_seq(&self) -> u64 {
+        self.seq_counter
+    }
 
     pub fn total_len(&self) -> usize {
         self.by_ca.values().map(|m| m.len()).sum()
@@ -700,7 +740,9 @@ impl MasterReceivedData {
     }
 
     /// Read access to a single CA's map (for backwards-compat tests).
-    pub fn ca_map(&self, ca: u16) -> Option<&DataPointMap> { self.by_ca.get(&ca) }
+    pub fn ca_map(&self, ca: u16) -> Option<&DataPointMap> {
+        self.by_ca.get(&ca)
+    }
 
     /// All points across every CA, sorted by (CA, IOA).
     pub fn all_sorted(&self) -> Vec<(u16, &DataPoint)> {
@@ -764,7 +806,13 @@ pub struct ProtocolState {
 }
 
 impl ProtocolState {
-    pub fn new(t1: std::time::Duration, t2: std::time::Duration, t3: std::time::Duration, k: u16, w: u16) -> Self {
+    pub fn new(
+        t1: std::time::Duration,
+        t2: std::time::Duration,
+        t3: std::time::Duration,
+        k: u16,
+        w: u16,
+    ) -> Self {
         Self {
             ssn: 0,
             rsn: 0,
@@ -774,7 +822,11 @@ impl ProtocolState {
             pending_ack_deadline: None,
             test_pending_deadline: None,
             startdt_acked: false,
-            t1, t2, t3, k, w,
+            t1,
+            t2,
+            t3,
+            k,
+            w,
         }
     }
 }
@@ -868,11 +920,16 @@ impl MasterConnection {
     }
 
     pub fn set_configured_cas(&self, cas: Vec<u16>) {
-        if let Ok(mut w) = self.configured_cas.write() { *w = cas; }
+        if let Ok(mut w) = self.configured_cas.write() {
+            *w = cas;
+        }
     }
 
     pub(crate) fn configured_cas_snapshot(&self) -> Vec<u16> {
-        self.configured_cas.read().map(|g| g.clone()).unwrap_or_default()
+        self.configured_cas
+            .read()
+            .map(|g| g.clone())
+            .unwrap_or_default()
     }
 
     /// 把新发现的 CA 并入 `configured_cas`(去重)。返回新增的 CA 列表。
@@ -949,7 +1006,8 @@ impl MasterConnection {
         }
 
         // Stop any lingering background tasks bound to the old socket.
-        self.shutdown_flag.store(true, std::sync::atomic::Ordering::SeqCst);
+        self.shutdown_flag
+            .store(true, std::sync::atomic::Ordering::SeqCst);
         if let Some(handle) = self.periodic_handle.take() {
             handle.abort();
         }
@@ -974,7 +1032,8 @@ impl MasterConnection {
             self.config.k,
             self.config.w,
         );
-        self.shutdown_flag.store(false, std::sync::atomic::Ordering::SeqCst);
+        self.shutdown_flag
+            .store(false, std::sync::atomic::Ordering::SeqCst);
 
         let addr = format!("{}:{}", self.config.target_address, self.config.port);
         // `timeout_ms` is the legacy field; honour it only when t0 is left
@@ -995,7 +1054,11 @@ impl MasterConnection {
                         self.config.socks5.proxy_address,
                         self.config.socks5.proxy_port,
                         addr,
-                        if self.config.socks5.remote_dns { "远程" } else { "本地" },
+                        if self.config.socks5.remote_dns {
+                            "远程"
+                        } else {
+                            "本地"
+                        },
                     ),
                 ));
             }
@@ -1011,9 +1074,12 @@ impl MasterConnection {
             })?
         } else {
             TcpStream::connect_timeout(
-                &addr.parse().map_err(|e| MasterError::ConnectionError(format!("Invalid address: {}", e)))?,
+                &addr
+                    .parse()
+                    .map_err(|e| MasterError::ConnectionError(format!("Invalid address: {}", e)))?,
                 timeout,
-            ).map_err(|e| {
+            )
+            .map_err(|e| {
                 self.state_tx.send_replace(MasterState::Error);
                 MasterError::ConnectionError(format!("Failed to connect to {}: {}", addr, e))
             })?
@@ -1035,8 +1101,12 @@ impl MasterConnection {
             tcp_stream.set_read_timeout(Some(timeout)).ok();
             tcp_stream.set_write_timeout(Some(timeout)).ok();
         } else {
-            tcp_stream.set_read_timeout(Some(std::time::Duration::from_millis(100))).ok();
-            tcp_stream.set_write_timeout(Some(std::time::Duration::from_secs(2))).ok();
+            tcp_stream
+                .set_read_timeout(Some(std::time::Duration::from_millis(100)))
+                .ok();
+            tcp_stream
+                .set_write_timeout(Some(std::time::Duration::from_secs(2)))
+                .ok();
         }
 
         // Wrap with TLS if configured
@@ -1070,8 +1140,9 @@ impl MasterConnection {
         {
             match &master_stream {
                 MasterStream::Plain(s) => {
-                    (&*s).write_all(&startdt_act)
-                        .map_err(|e| MasterError::ConnectionError(format!("Failed to send STARTDT: {}", e)))?;
+                    (&*s).write_all(&startdt_act).map_err(|e| {
+                        MasterError::ConnectionError(format!("Failed to send STARTDT: {}", e))
+                    })?;
                 }
                 MasterStream::Tls(_) => {
                     // For TLS, we'll write after storing the stream
@@ -1083,7 +1154,15 @@ impl MasterConnection {
             lc.try_add(LogEntry::with_raw_bytes(
                 Direction::Tx,
                 FrameLabel::UStartAct,
-                format!("STARTDT ACT -> {}{}", addr, if self.config.tls.enabled { " (TLS)" } else { "" }),
+                format!(
+                    "STARTDT ACT -> {}{}",
+                    addr,
+                    if self.config.tls.enabled {
+                        " (TLS)"
+                    } else {
+                        ""
+                    }
+                ),
                 startdt_act.to_vec(),
             ));
         }
@@ -1099,8 +1178,9 @@ impl MasterConnection {
             // Write STARTDT ACT through the mutex
             {
                 let mut locked = stream_mutex.lock().unwrap();
-                locked.write_all(&startdt_act)
-                    .map_err(|e| MasterError::ConnectionError(format!("Failed to send STARTDT: {}", e)))?;
+                locked.write_all(&startdt_act).map_err(|e| {
+                    MasterError::ConnectionError(format!("Failed to send STARTDT: {}", e))
+                })?;
             }
 
             self.protocol.lock().unwrap().last_rx = std::time::Instant::now();
@@ -1120,7 +1200,19 @@ impl MasterConnection {
             let broadcast_addr = self.config.broadcast_address;
 
             let handle = tokio::task::spawn_blocking(move || {
-                receive_loop_mutex(stream_for_receiver, received_data, log_collector, shutdown_flag, state_tx, protocol, ack_notify, control_tx, ca_inbox_clone, configured_cas_clone, broadcast_addr);
+                receive_loop_mutex(
+                    stream_for_receiver,
+                    received_data,
+                    log_collector,
+                    shutdown_flag,
+                    state_tx,
+                    protocol,
+                    ack_notify,
+                    control_tx,
+                    ca_inbox_clone,
+                    configured_cas_clone,
+                    broadcast_addr,
+                );
             });
 
             self.receiver_handle = Some(handle);
@@ -1131,8 +1223,9 @@ impl MasterConnection {
         } else {
             // For plain TCP: clone the stream for the receiver thread
             let stream_clone = match &master_stream {
-                MasterStream::Plain(s) => s.try_clone()
-                    .map_err(|e| MasterError::ConnectionError(format!("Failed to clone stream: {}", e)))?,
+                MasterStream::Plain(s) => s.try_clone().map_err(|e| {
+                    MasterError::ConnectionError(format!("Failed to clone stream: {}", e))
+                })?,
                 _ => unreachable!(),
             };
 
@@ -1152,7 +1245,19 @@ impl MasterConnection {
             let broadcast_addr = self.config.broadcast_address;
 
             let handle = tokio::task::spawn_blocking(move || {
-                receive_loop(stream_clone, received_data, log_collector, shutdown_flag, state_tx, protocol, ack_notify, control_tx, ca_inbox_clone, configured_cas_clone, broadcast_addr);
+                receive_loop(
+                    stream_clone,
+                    received_data,
+                    log_collector,
+                    shutdown_flag,
+                    state_tx,
+                    protocol,
+                    ack_notify,
+                    control_tx,
+                    ca_inbox_clone,
+                    configured_cas_clone,
+                    broadcast_addr,
+                );
             });
 
             self.receiver_handle = Some(handle);
@@ -1192,26 +1297,36 @@ impl MasterConnection {
 
         let handle = tokio::spawn(async move {
             let mut gi_interval = if gi_period > 0 {
-                Some(tokio::time::interval(std::time::Duration::from_secs(gi_period as u64)))
+                Some(tokio::time::interval(std::time::Duration::from_secs(
+                    gi_period as u64,
+                )))
             } else {
                 None
             };
             let mut cn_interval = if cn_period > 0 {
-                Some(tokio::time::interval(std::time::Duration::from_secs(cn_period as u64)))
+                Some(tokio::time::interval(std::time::Duration::from_secs(
+                    cn_period as u64,
+                )))
             } else {
                 None
             };
             // tokio::time::interval fires the first tick immediately; consume it
             // so the initial poll waits one full period after connect.
-            if let Some(ref mut iv) = gi_interval { iv.tick().await; }
-            if let Some(ref mut iv) = cn_interval { iv.tick().await; }
+            if let Some(ref mut iv) = gi_interval {
+                iv.tick().await;
+            }
+            if let Some(ref mut iv) = cn_interval {
+                iv.tick().await;
+            }
 
             loop {
                 if shutdown_flag.load(std::sync::atomic::Ordering::SeqCst) {
                     break;
                 }
                 if !matches!(*state_rx.borrow(), MasterState::Connected) {
-                    if state_rx.changed().await.is_err() { break; }
+                    if state_rx.changed().await.is_err() {
+                        break;
+                    }
                     continue;
                 }
                 tokio::select! {
@@ -1247,13 +1362,18 @@ impl MasterConnection {
     }
 
     /// Create a TLS stream from a TCP stream using the configured certificates.
-    fn create_tls_stream(&self, tcp_stream: TcpStream) -> Result<crate::tls_compat::master::TlsStream, MasterError> {
+    fn create_tls_stream(
+        &self,
+        tcp_stream: TcpStream,
+    ) -> Result<crate::tls_compat::master::TlsStream, MasterError> {
         // macOS' native TLS rejects v1 server certificates for lacking EKU.
         // PEM/custom-CA device connections use OpenSSL with verification enabled;
         // existing PKCS#12 and system-trust connections retain the native backend.
         if !self.config.tls.ca_file.trim().is_empty() && self.config.tls.pkcs12_file.is_empty() {
             return crate::tls_compat::master::connect(
-                &self.config.tls, &self.config.target_address, tcp_stream,
+                &self.config.tls,
+                &self.config.target_address,
+                tcp_stream,
             );
         }
         let mut builder = native_tls::TlsConnector::builder();
@@ -1279,8 +1399,9 @@ impl MasterConnection {
         if !self.config.tls.ca_file.is_empty() {
             // 剥掉 Windows「复制为路径」带来的包裹引号/空白(否则 os error 123)。
             let ca_path = crate::tls_key::sanitize_fs_path(&self.config.tls.ca_file);
-            let ca_pem = std::fs::read(ca_path)
-                .map_err(|e| MasterError::TlsError(format!("读取 CA 证书失败 {}: {}", ca_path, e)))?;
+            let ca_pem = std::fs::read(ca_path).map_err(|e| {
+                MasterError::TlsError(format!("读取 CA 证书失败 {}: {}", ca_path, e))
+            })?;
             let ca_cert = native_tls::Certificate::from_pem(&ca_pem)
                 .map_err(|e| MasterError::TlsError(format!("解析 CA 证书失败: {}", e)))?;
             builder.add_root_certificate(ca_cert);
@@ -1291,15 +1412,20 @@ impl MasterConnection {
         // fall back to PEM cert+key if no PKCS#12 is configured.
         if !self.config.tls.pkcs12_file.is_empty() {
             let p12_path = crate::tls_key::sanitize_fs_path(&self.config.tls.pkcs12_file);
-            let p12_bytes = std::fs::read(p12_path)
-                .map_err(|e| MasterError::TlsError(format!("读取客户端 PKCS#12 失败 {}: {}", p12_path, e)))?;
-            let identity = native_tls::Identity::from_pkcs12(&p12_bytes, &self.config.tls.pkcs12_password)
-                .map_err(|e| MasterError::TlsError(format!("加载客户端身份 (PKCS#12) 失败: {}", e)))?;
+            let p12_bytes = std::fs::read(p12_path).map_err(|e| {
+                MasterError::TlsError(format!("读取客户端 PKCS#12 失败 {}: {}", p12_path, e))
+            })?;
+            let identity =
+                native_tls::Identity::from_pkcs12(&p12_bytes, &self.config.tls.pkcs12_password)
+                    .map_err(|e| {
+                        MasterError::TlsError(format!("加载客户端身份 (PKCS#12) 失败: {}", e))
+                    })?;
             builder.identity(identity);
         } else if !self.config.tls.cert_file.is_empty() && !self.config.tls.key_file.is_empty() {
             let cert_path = crate::tls_key::sanitize_fs_path(&self.config.tls.cert_file);
-            let cert_pem = std::fs::read(cert_path)
-                .map_err(|e| MasterError::TlsError(format!("读取客户端证书失败 {}: {}", cert_path, e)))?;
+            let cert_pem = std::fs::read(cert_path).map_err(|e| {
+                MasterError::TlsError(format!("读取客户端证书失败 {}: {}", cert_path, e))
+            })?;
             // native-tls 的 from_pkcs8 严格只吃 PKCS#8 PEM,而很多证书包给的是
             // PKCS#1 (BEGIN RSA PRIVATE KEY)。helper 会按需做 PKCS#1 → PKCS#8 转换。
             let key_pem = crate::tls_key::load_key_as_pkcs8_pem(&self.config.tls.key_file)
@@ -1318,11 +1444,13 @@ impl MasterConnection {
             builder.danger_accept_invalid_certs(true);
         }
 
-        let connector = builder.build()
+        let connector = builder
+            .build()
             .map_err(|e| MasterError::TlsError(format!("创建 TLS 连接器失败: {}", e)))?;
 
         let domain = &self.config.target_address;
-        let tls_stream = connector.connect(domain, tcp_stream)
+        let tls_stream = connector
+            .connect(domain, tcp_stream)
             .map_err(|e| MasterError::TlsError(format!("TLS 握手失败: {}", e)))?;
 
         Ok(crate::tls_compat::master::TlsStream::Native(tls_stream))
@@ -1366,7 +1494,8 @@ impl MasterConnection {
             }
         }
 
-        self.shutdown_flag.store(true, std::sync::atomic::Ordering::SeqCst);
+        self.shutdown_flag
+            .store(true, std::sync::atomic::Ordering::SeqCst);
 
         // Abort the periodic poller before joining the receiver — it shares
         // the stream lock and would otherwise hold up disconnect.
@@ -1455,7 +1584,8 @@ impl MasterConnection {
     /// Send Clock Synchronization command.
     pub async fn send_clock_sync(&self, ca: u16) -> Result<(), MasterError> {
         let frame = build_clock_sync_command(ca);
-        self.send_frame(&frame, "时钟同步", FrameLabel::ClockSync, ca).await
+        self.send_frame(&frame, "时钟同步", FrameLabel::ClockSync, ca)
+            .await
     }
 
     /// Send Counter Interrogation command. `qcc=None` falls back to the
@@ -1492,86 +1622,172 @@ impl MasterConnection {
     }
 
     /// Send Single Command.
-    pub async fn send_single_command(&self, ioa: u32, value: bool, select: bool, ca: u16, qu: u8, cot: u8) -> Result<(), MasterError> {
+    pub async fn send_single_command(
+        &self,
+        ioa: u32,
+        value: bool,
+        select: bool,
+        ca: u16,
+        qu: u8,
+        cot: u8,
+    ) -> Result<(), MasterError> {
         let frame = build_single_command(ca, ioa, value, select, qu, cot);
-        let detail = format!("单点命令 IOA={} val={} sel={} QU={} COT={}", ioa, value, select, qu, cot);
+        let detail = format!(
+            "单点命令 IOA={} val={} sel={} QU={} COT={}",
+            ioa, value, select, qu, cot
+        );
         let event = crate::log_entry::DetailEvent {
             kind: "single_command".to_string(),
             payload: serde_json::json!({ "ioa": ioa, "val": value, "select": select, "qu": qu, "cot": cot }),
         };
-        self.send_frame_with_event(&frame, &detail, FrameLabel::SingleCommand, ca, Some(event)).await
+        self.send_frame_with_event(&frame, &detail, FrameLabel::SingleCommand, ca, Some(event))
+            .await
     }
 
     /// Send Double Command.
-    pub async fn send_double_command(&self, ioa: u32, value: u8, select: bool, ca: u16, qu: u8, cot: u8) -> Result<(), MasterError> {
+    pub async fn send_double_command(
+        &self,
+        ioa: u32,
+        value: u8,
+        select: bool,
+        ca: u16,
+        qu: u8,
+        cot: u8,
+    ) -> Result<(), MasterError> {
         let frame = build_double_command(ca, ioa, value, select, qu, cot);
-        let detail = format!("双点命令 IOA={} val={} sel={} QU={} COT={}", ioa, value, select, qu, cot);
+        let detail = format!(
+            "双点命令 IOA={} val={} sel={} QU={} COT={}",
+            ioa, value, select, qu, cot
+        );
         let event = crate::log_entry::DetailEvent {
             kind: "double_command".to_string(),
             payload: serde_json::json!({ "ioa": ioa, "val": value, "select": select, "qu": qu, "cot": cot }),
         };
-        self.send_frame_with_event(&frame, &detail, FrameLabel::DoubleCommand, ca, Some(event)).await
+        self.send_frame_with_event(&frame, &detail, FrameLabel::DoubleCommand, ca, Some(event))
+            .await
     }
 
     /// Send Step Command.
-    pub async fn send_step_command(&self, ioa: u32, value: u8, select: bool, ca: u16, qu: u8, cot: u8) -> Result<(), MasterError> {
+    pub async fn send_step_command(
+        &self,
+        ioa: u32,
+        value: u8,
+        select: bool,
+        ca: u16,
+        qu: u8,
+        cot: u8,
+    ) -> Result<(), MasterError> {
         let frame = build_step_command(ca, ioa, value, select, qu, cot);
-        let detail = format!("步调节命令 IOA={} val={} sel={} QU={} COT={}", ioa, value, select, qu, cot);
+        let detail = format!(
+            "步调节命令 IOA={} val={} sel={} QU={} COT={}",
+            ioa, value, select, qu, cot
+        );
         let event = crate::log_entry::DetailEvent {
             kind: "step_command".to_string(),
             payload: serde_json::json!({ "ioa": ioa, "val": value, "select": select, "qu": qu, "cot": cot }),
         };
-        self.send_frame_with_event(&frame, &detail, FrameLabel::StepCommand, ca, Some(event)).await
+        self.send_frame_with_event(&frame, &detail, FrameLabel::StepCommand, ca, Some(event))
+            .await
     }
 
     /// Send Set-point (normalized) command.
-    pub async fn send_setpoint_normalized(&self, ioa: u32, nva: i16, select: bool, ca: u16, ql: u8, cot: u8) -> Result<(), MasterError> {
+    pub async fn send_setpoint_normalized(
+        &self,
+        ioa: u32,
+        nva: i16,
+        select: bool,
+        ca: u16,
+        ql: u8,
+        cot: u8,
+    ) -> Result<(), MasterError> {
         let frame = build_setpoint_normalized(ca, ioa, nva, select, ql, cot);
-        let detail = format!("归一化设定值 IOA={} val={} sel={} QL={} COT={}", ioa, nva, select, ql, cot);
+        let detail = format!(
+            "归一化设定值 IOA={} val={} sel={} QL={} COT={}",
+            ioa, nva, select, ql, cot
+        );
         let event = crate::log_entry::DetailEvent {
             kind: "setpoint_normalized".to_string(),
             payload: serde_json::json!({ "ioa": ioa, "val": nva, "select": select, "ql": ql, "cot": cot }),
         };
-        self.send_frame_with_event(&frame, &detail, FrameLabel::SetpointNormalized, ca, Some(event)).await
+        self.send_frame_with_event(
+            &frame,
+            &detail,
+            FrameLabel::SetpointNormalized,
+            ca,
+            Some(event),
+        )
+        .await
     }
 
     /// Send Set-point (scaled) command.
-    pub async fn send_setpoint_scaled(&self, ioa: u32, value: i16, select: bool, ca: u16, ql: u8, cot: u8) -> Result<(), MasterError> {
+    pub async fn send_setpoint_scaled(
+        &self,
+        ioa: u32,
+        value: i16,
+        select: bool,
+        ca: u16,
+        ql: u8,
+        cot: u8,
+    ) -> Result<(), MasterError> {
         let frame = build_setpoint_scaled(ca, ioa, value, select, ql, cot);
-        let detail = format!("标度化设定值 IOA={} val={} sel={} QL={} COT={}", ioa, value, select, ql, cot);
+        let detail = format!(
+            "标度化设定值 IOA={} val={} sel={} QL={} COT={}",
+            ioa, value, select, ql, cot
+        );
         let event = crate::log_entry::DetailEvent {
             kind: "setpoint_scaled".to_string(),
             payload: serde_json::json!({ "ioa": ioa, "val": value, "select": select, "ql": ql, "cot": cot }),
         };
-        self.send_frame_with_event(&frame, &detail, FrameLabel::SetpointScaled, ca, Some(event)).await
+        self.send_frame_with_event(&frame, &detail, FrameLabel::SetpointScaled, ca, Some(event))
+            .await
     }
 
     /// Send Set-point (short float) command.
-    pub async fn send_setpoint_float(&self, ioa: u32, value: f32, select: bool, ca: u16, ql: u8, cot: u8) -> Result<(), MasterError> {
+    pub async fn send_setpoint_float(
+        &self,
+        ioa: u32,
+        value: f32,
+        select: bool,
+        ca: u16,
+        ql: u8,
+        cot: u8,
+    ) -> Result<(), MasterError> {
         let frame = build_setpoint_float_command(ca, ioa, value, select, ql, cot);
-        let detail = format!("浮点设定值 IOA={} val={:.3} sel={} QL={} COT={}", ioa, value, select, ql, cot);
+        let detail = format!(
+            "浮点设定值 IOA={} val={:.3} sel={} QL={} COT={}",
+            ioa, value, select, ql, cot
+        );
         let event = crate::log_entry::DetailEvent {
             kind: "setpoint_float".to_string(),
             payload: serde_json::json!({ "ioa": ioa, "val": value, "select": select, "ql": ql, "cot": cot }),
         };
-        self.send_frame_with_event(&frame, &detail, FrameLabel::SetpointFloat, ca, Some(event)).await
+        self.send_frame_with_event(&frame, &detail, FrameLabel::SetpointFloat, ca, Some(event))
+            .await
     }
 
     /// Send Bitstring 32-bit Command (C_BO_NA_1, type 51).
-    pub async fn send_bitstring_command(&self, ioa: u32, value: u32, ca: u16, cot: u8) -> Result<(), MasterError> {
+    pub async fn send_bitstring_command(
+        &self,
+        ioa: u32,
+        value: u32,
+        ca: u16,
+        cot: u8,
+    ) -> Result<(), MasterError> {
         let frame = build_bitstring_command(ca, ioa, value, cot);
         let detail = format!("位串命令 IOA={} val=0x{:08X} COT={}", ioa, value, cot);
         let event = crate::log_entry::DetailEvent {
             kind: "bitstring_command".to_string(),
             payload: serde_json::json!({ "ioa": ioa, "val": value, "cot": cot }),
         };
-        self.send_frame_with_event(&frame, &detail, FrameLabel::Bitstring, ca, Some(event)).await
+        self.send_frame_with_event(&frame, &detail, FrameLabel::Bitstring, ca, Some(event))
+            .await
     }
 
     /// Send a user-supplied APDU as-is. Reuses the I-frame SSN/RSN patching when applicable;
     /// U-frames pass through untouched, S-frames receive only RSN patching.
     pub async fn send_raw_apdu(&self, frame: Vec<u8>) -> Result<(), MasterError> {
-        self.send_frame(&frame, "原始报文(用户注入)", FrameLabel::RawApdu, 0).await
+        self.send_frame(&frame, "原始报文(用户注入)", FrameLabel::RawApdu, 0)
+            .await
     }
 
     /// Subscribe to control responses (for SbO flow).
@@ -1590,7 +1806,16 @@ impl MasterConnection {
         label: FrameLabel,
         ca: u16,
     ) -> Result<ControlResult, MasterError> {
-        self.send_control_with_sbo_event(select_frame, execute_frame, ioa, detail_prefix, label, ca, None).await
+        self.send_control_with_sbo_event(
+            select_frame,
+            execute_frame,
+            ioa,
+            detail_prefix,
+            label,
+            ca,
+            None,
+        )
+        .await
     }
 
     /// Same as `send_control_with_sbo` but attaches a structured detail event
@@ -1616,14 +1841,27 @@ impl MasterConnection {
             event.as_ref().map(|e| {
                 let mut payload = e.payload.clone();
                 if let Some(obj) = payload.as_object_mut() {
-                    obj.insert("phase".to_string(), serde_json::Value::String(phase.to_string()));
+                    obj.insert(
+                        "phase".to_string(),
+                        serde_json::Value::String(phase.to_string()),
+                    );
                 }
-                crate::log_entry::DetailEvent { kind: e.kind.clone(), payload }
+                crate::log_entry::DetailEvent {
+                    kind: e.kind.clone(),
+                    payload,
+                }
             })
         };
 
         // Step 1: Send Select frame
-        self.send_frame_with_event(&select_frame, &format!("{} (Select)", detail_prefix), label.clone(), ca, phase_event("select")).await?;
+        self.send_frame_with_event(
+            &select_frame,
+            &format!("{} (Select)", detail_prefix),
+            label.clone(),
+            ca,
+            phase_event("select"),
+        )
+        .await?;
         steps.push(ControlStep {
             action: "select_sent".to_string(),
             timestamp: chrono::Local::now().format("%H:%M:%S%.3f").to_string(),
@@ -1633,7 +1871,8 @@ impl MasterConnection {
         let select_confirmed = tokio::time::timeout(
             std::time::Duration::from_secs(5),
             Self::wait_for_response(&mut rx, ioa, 7),
-        ).await;
+        )
+        .await;
 
         match select_confirmed {
             Ok(Ok(resp)) => {
@@ -1650,7 +1889,14 @@ impl MasterConnection {
         }
 
         // Step 3: Send Execute frame
-        self.send_frame_with_event(&execute_frame, &format!("{} (Execute)", detail_prefix), label, ca, phase_event("execute")).await?;
+        self.send_frame_with_event(
+            &execute_frame,
+            &format!("{} (Execute)", detail_prefix),
+            label,
+            ca,
+            phase_event("execute"),
+        )
+        .await?;
         steps.push(ControlStep {
             action: "execute_sent".to_string(),
             timestamp: chrono::Local::now().format("%H:%M:%S%.3f").to_string(),
@@ -1660,7 +1906,8 @@ impl MasterConnection {
         let exec_confirmed = tokio::time::timeout(
             std::time::Duration::from_secs(5),
             Self::wait_for_response(&mut rx, ioa, 7),
-        ).await;
+        )
+        .await;
 
         match exec_confirmed {
             Ok(Ok(resp)) => {
@@ -1695,8 +1942,15 @@ impl MasterConnection {
         }
     }
 
-    async fn send_frame(&self, frame: &[u8], detail: &str, label: FrameLabel, ca: u16) -> Result<(), MasterError> {
-        self.send_frame_with_event(frame, detail, label, ca, None).await
+    async fn send_frame(
+        &self,
+        frame: &[u8],
+        detail: &str,
+        label: FrameLabel,
+        ca: u16,
+    ) -> Result<(), MasterError> {
+        self.send_frame_with_event(frame, detail, label, ca, None)
+            .await
     }
 
     async fn send_frame_with_event(
@@ -1720,7 +1974,8 @@ impl MasterConnection {
             label,
             ca,
             event,
-        ).await
+        )
+        .await
     }
 }
 
@@ -1767,9 +2022,14 @@ async fn send_async_frame(
                 return Err(MasterError::NotConnected);
             }
             let acked = protocol.lock().unwrap().startdt_acked;
-            if acked { break; }
+            if acked {
+                break;
+            }
             if std::time::Instant::now() >= startdt_deadline {
-                return Err(MasterError::SendError(format!("{}: STARTDT CON 在 t1 内未收到", detail)));
+                return Err(MasterError::SendError(format!(
+                    "{}: STARTDT CON 在 t1 内未收到",
+                    detail
+                )));
             }
             let notif = ack_notify.notified();
             tokio::pin!(notif);
@@ -1786,7 +2046,9 @@ async fn send_async_frame(
                 let s = protocol.lock().unwrap();
                 s.pending_acks.len() >= s.k as usize
             };
-            if !need_wait { break; }
+            if !need_wait {
+                break;
+            }
             let notif = ack_notify.notified();
             tokio::pin!(notif);
             let _ = tokio::time::timeout(std::time::Duration::from_millis(200), notif).await;
@@ -1817,17 +2079,26 @@ async fn send_async_frame(
     // U-frame: leave control field untouched.
 
     if let Some(mutex) = tls_mutex {
-        let mut stream_guard = mutex.lock()
+        let mut stream_guard = mutex
+            .lock()
             .map_err(|e| MasterError::SendError(format!("mutex lock failed: {}", e)))?;
         let write_deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
         let mut written = 0;
         while written < frame.len() {
             match stream_guard.write(&frame[written..]) {
-                Ok(0) => return Err(MasterError::SendError(format!("{}: write returned 0", detail))),
+                Ok(0) => {
+                    return Err(MasterError::SendError(format!(
+                        "{}: write returned 0",
+                        detail
+                    )))
+                }
                 Ok(n) => written += n,
                 Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                     if std::time::Instant::now() >= write_deadline {
-                        return Err(MasterError::SendError(format!("{}: write timed out", detail)));
+                        return Err(MasterError::SendError(format!(
+                            "{}: write timed out",
+                            detail
+                        )));
                     }
                     std::thread::sleep(std::time::Duration::from_millis(2));
                 }
@@ -1836,14 +2107,19 @@ async fn send_async_frame(
         }
     } else {
         let stream_guard = stream.read().await;
-        let s = stream_guard.as_ref()
-            .ok_or(MasterError::NotConnected)?;
+        let s = stream_guard.as_ref().ok_or(MasterError::NotConnected)?;
         match s {
             MasterStream::Plain(s) => {
-                (&*s).write_all(&frame)
+                (&*s)
+                    .write_all(&frame)
                     .map_err(|e| MasterError::SendError(format!("{}: {}", detail, e)))?;
             }
-            MasterStream::Tls(_) => return Err(MasterError::SendError(format!("{}: TLS stream missing mutex", detail))),
+            MasterStream::Tls(_) => {
+                return Err(MasterError::SendError(format!(
+                    "{}: TLS stream missing mutex",
+                    detail
+                )))
+            }
         }
     }
 
@@ -1912,7 +2188,13 @@ fn receive_loop(
 
         // Tick timers every iteration regardless of read result so t1/t2/t3
         // fire even on a totally idle link.
-        if !tick_timers(&protocol, &log_collector, &mut stream, &state_tx, &shutdown_flag) {
+        if !tick_timers(
+            &protocol,
+            &log_collector,
+            &mut stream,
+            &state_tx,
+            &shutdown_flag,
+        ) {
             break;
         }
 
@@ -1920,19 +2202,28 @@ fn receive_loop(
             Ok(0) => {
                 state_tx.send_replace(MasterState::Disconnected);
                 if let Some(lc) = active_lc(&log_collector) {
-                    lc.try_add(LogEntry::new(Direction::Rx, FrameLabel::ConnectionEvent, "连接已关闭"));
+                    lc.try_add(LogEntry::new(
+                        Direction::Rx,
+                        FrameLabel::ConnectionEvent,
+                        "连接已关闭",
+                    ));
                 }
                 break;
             }
             Ok(n) => {
                 reassembly_buf.extend_from_slice(&read_buf[..n]);
             }
-            Err(ref e) if e.kind() == std::io::ErrorKind::TimedOut
-                || e.kind() == std::io::ErrorKind::WouldBlock => {}
+            Err(ref e)
+                if e.kind() == std::io::ErrorKind::TimedOut
+                    || e.kind() == std::io::ErrorKind::WouldBlock => {}
             Err(e) => {
                 state_tx.send_replace(MasterState::Disconnected);
                 if let Some(lc) = active_lc(&log_collector) {
-                    lc.try_add(LogEntry::new(Direction::Rx, FrameLabel::ConnectionEvent, format!("读取错误,连接断开: {}", e)));
+                    lc.try_add(LogEntry::new(
+                        Direction::Rx,
+                        FrameLabel::ConnectionEvent,
+                        format!("读取错误,连接断开: {}", e),
+                    ));
                 }
                 break;
             }
@@ -1948,7 +2239,18 @@ fn receive_loop(
                 break;
             }
             let frame_data: Vec<u8> = reassembly_buf.drain(..frame_len).collect();
-            process_received_frame(&frame_data, &received_data, &log_collector, &mut stream, &protocol, &ack_notify, &control_tx, &ca_inbox, &configured_cas, broadcast_address);
+            process_received_frame(
+                &frame_data,
+                &received_data,
+                &log_collector,
+                &mut stream,
+                &protocol,
+                &ack_notify,
+                &control_tx,
+                &ca_inbox,
+                &configured_cas,
+                broadcast_address,
+            );
         }
     }
 }
@@ -1998,7 +2300,13 @@ fn receive_loop_mutex(
         // the same mutex as user sends.
         {
             let mut writer = TlsWriter(&stream);
-            if !tick_timers(&protocol, &log_collector, &mut writer, &state_tx, &shutdown_flag) {
+            if !tick_timers(
+                &protocol,
+                &log_collector,
+                &mut writer,
+                &state_tx,
+                &shutdown_flag,
+            ) {
                 break;
             }
         }
@@ -2018,7 +2326,11 @@ fn receive_loop_mutex(
             Ok(0) => {
                 state_tx.send_replace(MasterState::Disconnected);
                 if let Some(lc) = active_lc(&log_collector) {
-                    lc.try_add(LogEntry::new(Direction::Rx, FrameLabel::ConnectionEvent, "连接已关闭"));
+                    lc.try_add(LogEntry::new(
+                        Direction::Rx,
+                        FrameLabel::ConnectionEvent,
+                        "连接已关闭",
+                    ));
                 }
                 break;
             }
@@ -2035,18 +2347,35 @@ fn receive_loop_mutex(
                     }
                     let frame_data: Vec<u8> = reassembly_buf.drain(..frame_len).collect();
                     let mut writer = TlsWriter(&stream);
-                    process_received_frame(&frame_data, &received_data, &log_collector, &mut writer, &protocol, &ack_notify, &control_tx, &ca_inbox, &configured_cas, broadcast_address);
+                    process_received_frame(
+                        &frame_data,
+                        &received_data,
+                        &log_collector,
+                        &mut writer,
+                        &protocol,
+                        &ack_notify,
+                        &control_tx,
+                        &ca_inbox,
+                        &configured_cas,
+                        broadcast_address,
+                    );
                 }
             }
-            Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock
-                || e.kind() == std::io::ErrorKind::TimedOut => {
+            Err(ref e)
+                if e.kind() == std::io::ErrorKind::WouldBlock
+                    || e.kind() == std::io::ErrorKind::TimedOut =>
+            {
                 // Release the mutex briefly so a waiting sender can run.
                 std::thread::sleep(std::time::Duration::from_millis(5));
             }
             Err(e) => {
                 state_tx.send_replace(MasterState::Disconnected);
                 if let Some(lc) = active_lc(&log_collector) {
-                    lc.try_add(LogEntry::new(Direction::Rx, FrameLabel::ConnectionEvent, format!("读取错误,连接断开: {}", e)));
+                    lc.try_add(LogEntry::new(
+                        Direction::Rx,
+                        FrameLabel::ConnectionEvent,
+                        format!("读取错误,连接断开: {}", e),
+                    ));
                 }
                 break;
             }
@@ -2091,10 +2420,7 @@ fn tick_timers<W: RawWrite>(
         let mut s = protocol.lock().unwrap();
         // Drop only when TESTFR ACT was sent and the peer didn't respond
         // with anything within t1.
-        let testfr_dead = s
-            .test_pending_deadline
-            .map(|d| now >= d)
-            .unwrap_or(false);
+        let testfr_dead = s.test_pending_deadline.map(|d| now >= d).unwrap_or(false);
         if testfr_dead {
             TickAction::DropT1
         } else {
@@ -2118,13 +2444,17 @@ fn tick_timers<W: RawWrite>(
         TickAction::SendSFrame(rsn) => {
             let s_frame = build_s_frame(rsn);
             let _ = writer.write_raw(&s_frame);
-            log_tx_control_frame(log_collector, FrameLabel::SFrame, &s_frame, || format!("S 帧 (t2 触发的 ACK) RSN={}", rsn));
+            log_tx_control_frame(log_collector, FrameLabel::SFrame, &s_frame, || {
+                format!("S 帧 (t2 触发的 ACK) RSN={}", rsn)
+            });
             true
         }
         TickAction::SendTestFr => {
             let f = TESTFR_ACT;
             let _ = writer.write_raw(&f);
-            log_tx_control_frame(log_collector, FrameLabel::UTestAct, &f, || "TESTFR ACT (t3 触发心跳)".to_string());
+            log_tx_control_frame(log_collector, FrameLabel::UTestAct, &f, || {
+                "TESTFR ACT (t3 触发心跳)".to_string()
+            });
             true
         }
         TickAction::Idle => true,
@@ -2147,7 +2477,12 @@ fn log_tx_control_frame(
     detail: impl FnOnce() -> String,
 ) {
     if let Some(lc) = active_lc(log_collector) {
-        lc.try_add(LogEntry::with_raw_bytes(Direction::Tx, label, detail(), frame.to_vec()));
+        lc.try_add(LogEntry::with_raw_bytes(
+            Direction::Tx,
+            label,
+            detail(),
+            frame.to_vec(),
+        ));
     }
 }
 
@@ -2185,7 +2520,9 @@ fn process_received_frame<W: RawWrite>(
     configured_cas: &Arc<std::sync::RwLock<Vec<u16>>>,
     broadcast_address: u16,
 ) {
-    if data.len() < 6 { return; }
+    if data.len() < 6 {
+        return;
+    }
     let ctrl1 = data[2];
     let now = std::time::Instant::now();
 
@@ -2235,16 +2572,28 @@ fn process_received_frame<W: RawWrite>(
         log_frame(data, log_collector);
         if ctrl1 == 0x43 {
             let _ = writer.write_raw(&TESTFR_CON);
-            log_tx_control_frame(log_collector, FrameLabel::UTestCon, &TESTFR_CON, || "TESTFR CON".to_string());
+            log_tx_control_frame(log_collector, FrameLabel::UTestCon, &TESTFR_CON, || {
+                "TESTFR CON".to_string()
+            });
         }
     } else if ctrl1 & 0x01 == 0x01 {
         log_frame(data, log_collector);
     } else if data.len() >= 12 {
-        parse_and_store_asdu(data, received_data, log_collector, control_tx, ca_inbox, configured_cas, broadcast_address);
+        parse_and_store_asdu(
+            data,
+            received_data,
+            log_collector,
+            control_tx,
+            ca_inbox,
+            configured_cas,
+            broadcast_address,
+        );
         if let Some(rsn) = force_ack {
             let s_frame = build_s_frame(rsn);
             let _ = writer.write_raw(&s_frame);
-            log_tx_control_frame(log_collector, FrameLabel::SFrame, &s_frame, || format!("S 帧 (w 阈值触发) RSN={}", rsn));
+            log_tx_control_frame(log_collector, FrameLabel::SFrame, &s_frame, || {
+                format!("S 帧 (w 阈值触发) RSN={}", rsn)
+            });
         }
     }
 }
@@ -2283,26 +2632,26 @@ fn log_frame(data: &[u8], log_collector: &Option<Arc<LogCollector>>) {
 /// or 7 (CP56Time2a).
 fn asdu_element_size(asdu_type: u8) -> Option<(usize, usize)> {
     match asdu_type {
-        1  => Some((1, 0)),  // M_SP_NA_1: SIQ
-        2  => Some((1, 3)),  // M_SP_TA_1: SIQ + CP24Time2a
+        1 => Some((1, 0)),   // M_SP_NA_1: SIQ
+        2 => Some((1, 3)),   // M_SP_TA_1: SIQ + CP24Time2a
         30 => Some((1, 7)),  // M_SP_TB_1: SIQ + CP56Time2a
-        3  => Some((1, 0)),  // M_DP_NA_1: DIQ
-        4  => Some((1, 3)),  // M_DP_TA_1: DIQ + CP24Time2a
+        3 => Some((1, 0)),   // M_DP_NA_1: DIQ
+        4 => Some((1, 3)),   // M_DP_TA_1: DIQ + CP24Time2a
         31 => Some((1, 7)),  // M_DP_TB_1: DIQ + CP56Time2a
-        5  => Some((2, 0)),  // M_ST_NA_1: VTI(1) + QDS(1)
-        6  => Some((2, 3)),  // M_ST_TA_1: VTI(1) + QDS(1) + CP24Time2a
+        5 => Some((2, 0)),   // M_ST_NA_1: VTI(1) + QDS(1)
+        6 => Some((2, 3)),   // M_ST_TA_1: VTI(1) + QDS(1) + CP24Time2a
         32 => Some((2, 7)),  // M_ST_TB_1: VTI(1) + QDS(1) + CP56Time2a
-        7  => Some((5, 0)),  // M_BO_NA_1: BSI(4) + QDS(1)
+        7 => Some((5, 0)),   // M_BO_NA_1: BSI(4) + QDS(1)
         33 => Some((5, 7)),  // M_BO_TB_1: BSI(4) + QDS(1) + CP56Time2a
-        9  => Some((3, 0)),  // M_ME_NA_1: NVA(2) + QDS(1)
-        10 => Some((3, 3)), // M_ME_TA_1: NVA(2) + QDS(1) + CP24Time2a
+        9 => Some((3, 0)),   // M_ME_NA_1: NVA(2) + QDS(1)
+        10 => Some((3, 3)),  // M_ME_TA_1: NVA(2) + QDS(1) + CP24Time2a
         34 => Some((3, 7)),  // M_ME_TD_1: NVA(2) + QDS(1) + CP56Time2a
         21 => Some((2, 0)),  // M_ME_ND_1: NVA(2) only, no QDS, no timestamp
         11 => Some((3, 0)),  // M_ME_NB_1: SVA(2) + QDS(1)
-        12 => Some((3, 3)), // M_ME_TB_1: SVA(2) + QDS(1) + CP24Time2a
+        12 => Some((3, 3)),  // M_ME_TB_1: SVA(2) + QDS(1) + CP24Time2a
         35 => Some((3, 7)),  // M_ME_TE_1: SVA(2) + QDS(1) + CP56Time2a
         13 => Some((5, 0)),  // M_ME_NC_1: float(4) + QDS(1)
-        14 => Some((5, 3)), // M_ME_TC_1: float(4) + QDS(1) + CP24Time2a
+        14 => Some((5, 3)),  // M_ME_TC_1: float(4) + QDS(1) + CP24Time2a
         36 => Some((5, 7)),  // M_ME_TF_1: float(4) + QDS(1) + CP56Time2a
         15 => Some((5, 0)),  // M_IT_NA_1: BCR(4+1)
         37 => Some((5, 7)),  // M_IT_TB_1: BCR(4+1) + CP56Time2a
@@ -2325,12 +2674,18 @@ fn filter_unknown_ca(
     broadcast_address: u16,
     mut on_unknown: impl FnMut(u16),
 ) {
-    if data.len() < 12 { return; }
+    if data.len() < 12 {
+        return;
+    }
     let typeid = data[6];
     // 命令类响应(C_IC=100 / C_CI=101 / C_CS=103)的 CA 仅 echo 广播地址,不代表
     // "有数据点的从站"。部分工业从站(如 Goldwind)协议异常时会用自己 CA 回 ActCon,
     // 学进 debouncer 会污染连接树。命令响应一律不学。
-    if AsduTypeId::from_u8(typeid).is_some_and(|t| t.is_control()) || matches!(typeid, 100 | 101 | 103) { return; }
+    if AsduTypeId::from_u8(typeid).is_some_and(|t| t.is_control())
+        || matches!(typeid, 100 | 101 | 103)
+    {
+        return;
+    }
     // 注:v1.10.2 曾在此跳过 VSQ 低 7 位为 0 的帧,但实际现场反馈:
     // 用户希望"收到了的 CA"都能在树里看到,即使从站对该 CA 回的是 N=0 空数据帧
     // (Goldwind `M_DP_NA_1 CA=3 N=0`)—— 空节点本身就是从站协议异常的可视化信号。
@@ -2351,7 +2706,9 @@ fn parse_and_store_asdu(
     configured_cas: &Arc<std::sync::RwLock<Vec<u16>>>,
     broadcast_address: u16,
 ) {
-    if data.len() < 12 { return; }
+    if data.len() < 12 {
+        return;
+    }
 
     let asdu_type = data[6];
     let vsq = data[7];
@@ -2381,7 +2738,10 @@ fn parse_and_store_asdu(
                 lc.try_add(LogEntry::with_raw_bytes(
                     Direction::Rx,
                     FrameLabel::IFrame(type_name),
-                    format!("控制响应 IOA={} COT={}({}) P/N={} CA={}", ioa, cot, cot_str, pn_str, ca),
+                    format!(
+                        "控制响应 IOA={} COT={}({}) P/N={} CA={}",
+                        ioa, cot, cot_str, pn_str, ca
+                    ),
                     data.to_vec(),
                 ));
             }
@@ -2413,7 +2773,10 @@ fn parse_and_store_asdu(
         lc.try_add(LogEntry::with_raw_bytes(
             Direction::Rx,
             FrameLabel::IFrame(type_name.clone()),
-            format!("{} CA={} n={} COT={} SQ={}", type_name, ca, num_objects, cause, sq as u8),
+            format!(
+                "{} CA={} n={} COT={} SQ={}",
+                type_name, ca, num_objects, cause, sq as u8
+            ),
             data.to_vec(),
         ));
     }
@@ -2431,24 +2794,42 @@ fn parse_and_store_asdu(
     for i in 0..num_objects {
         if sq {
             if i == 0 {
-                if obj_offset + 3 > data.len() { break; }
-                base_ioa = u32::from_le_bytes([data[obj_offset], data[obj_offset + 1], data[obj_offset + 2], 0]);
+                if obj_offset + 3 > data.len() {
+                    break;
+                }
+                base_ioa = u32::from_le_bytes([
+                    data[obj_offset],
+                    data[obj_offset + 1],
+                    data[obj_offset + 2],
+                    0,
+                ]);
                 obj_offset += 3;
             }
         } else {
-            if obj_offset + 3 > data.len() { break; }
-            base_ioa = u32::from_le_bytes([data[obj_offset], data[obj_offset + 1], data[obj_offset + 2], 0]);
+            if obj_offset + 3 > data.len() {
+                break;
+            }
+            base_ioa = u32::from_le_bytes([
+                data[obj_offset],
+                data[obj_offset + 1],
+                data[obj_offset + 2],
+                0,
+            ]);
             obj_offset += 3;
         }
 
         let ioa = if sq { base_ioa + i as u32 } else { base_ioa };
 
-        if obj_offset + elem_size > data.len() { break; }
+        if obj_offset + elem_size > data.len() {
+            break;
+        }
 
         let value = match asdu_type {
             1 | 2 | 30 => {
                 let siq = data[obj_offset];
-                DataPointValue::SinglePoint { value: siq & 0x01 != 0 }
+                DataPointValue::SinglePoint {
+                    value: siq & 0x01 != 0,
+                }
             }
             3 | 4 | 31 => {
                 let diq = data[obj_offset];
@@ -2462,14 +2843,18 @@ fn parse_and_store_asdu(
             }
             7 | 33 => {
                 let bsi = u32::from_le_bytes([
-                    data[obj_offset], data[obj_offset + 1],
-                    data[obj_offset + 2], data[obj_offset + 3],
+                    data[obj_offset],
+                    data[obj_offset + 1],
+                    data[obj_offset + 2],
+                    data[obj_offset + 3],
                 ]);
                 DataPointValue::Bitstring { value: bsi }
             }
             9 | 10 | 34 | 21 => {
                 let nva = i16::from_le_bytes([data[obj_offset], data[obj_offset + 1]]);
-                DataPointValue::Normalized { value: nva as f32 / 32767.0 }
+                DataPointValue::Normalized {
+                    value: nva as f32 / 32767.0,
+                }
             }
             11 | 12 | 35 => {
                 let sva = i16::from_le_bytes([data[obj_offset], data[obj_offset + 1]]);
@@ -2477,20 +2862,28 @@ fn parse_and_store_asdu(
             }
             13 | 14 | 36 => {
                 let fval = f32::from_le_bytes([
-                    data[obj_offset], data[obj_offset + 1],
-                    data[obj_offset + 2], data[obj_offset + 3],
+                    data[obj_offset],
+                    data[obj_offset + 1],
+                    data[obj_offset + 2],
+                    data[obj_offset + 3],
                 ]);
                 DataPointValue::ShortFloat { value: fval }
             }
             15 | 37 => {
                 let counter = i32::from_le_bytes([
-                    data[obj_offset], data[obj_offset + 1],
-                    data[obj_offset + 2], data[obj_offset + 3],
+                    data[obj_offset],
+                    data[obj_offset + 1],
+                    data[obj_offset + 2],
+                    data[obj_offset + 3],
                 ]);
                 let bcr = data[obj_offset + 4];
                 let carry = bcr & 0x20 != 0;
                 let sequence = bcr & 0x1F;
-                DataPointValue::IntegratedTotal { value: counter, carry, sequence }
+                DataPointValue::IntegratedTotal {
+                    value: counter,
+                    carry,
+                    sequence,
+                }
             }
             _ => break,
         };
@@ -2512,7 +2905,10 @@ fn parse_and_store_asdu(
             5 | 6 | 32 => crate::decode::quality_from_qds(data[obj_offset + 1]),
             7 | 33 | 13 | 14 | 36 => crate::decode::quality_from_qds(data[obj_offset + 4]),
             9 | 10 | 34 | 11 | 12 | 35 => crate::decode::quality_from_qds(data[obj_offset + 2]),
-            15 | 37 => QualityFlags { iv: data[obj_offset + 4] & 0x80 != 0, ..Default::default() },
+            15 | 37 => QualityFlags {
+                iv: data[obj_offset + 4] & 0x80 != 0,
+                ..Default::default()
+            },
             _ => QualityFlags::good(),
         };
 
@@ -2568,7 +2964,8 @@ fn build_gi_command(ca: u16, qoi: u8, cot: u8) -> Vec<u8> {
 fn build_clock_sync_command(ca: u16) -> Vec<u8> {
     let ca_bytes = ca.to_le_bytes();
     let now = chrono::Utc::now();
-    let ms = (now.timestamp_subsec_millis() as u16) + ((now.format("%S").to_string().parse::<u16>().unwrap_or(0)) * 1000);
+    let ms = (now.timestamp_subsec_millis() as u16)
+        + ((now.format("%S").to_string().parse::<u16>().unwrap_or(0)) * 1000);
     let min = now.format("%M").to_string().parse::<u8>().unwrap_or(0);
     let hour = now.format("%H").to_string().parse::<u8>().unwrap_or(0);
     let day = now.format("%d").to_string().parse::<u8>().unwrap_or(1);
@@ -2577,13 +2974,28 @@ fn build_clock_sync_command(ca: u16) -> Vec<u8> {
     let ms_bytes = ms.to_le_bytes();
 
     vec![
-        0x68, 0x14,
-        0x00, 0x00, 0x00, 0x00,
-        103, 0x01, 6, 0x00,
-        ca_bytes[0], ca_bytes[1],
-        0x00, 0x00, 0x00,
-        ms_bytes[0], ms_bytes[1],
-        min, hour, day, month, year,
+        0x68,
+        0x14,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        103,
+        0x01,
+        6,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        0x00,
+        0x00,
+        0x00,
+        ms_bytes[0],
+        ms_bytes[1],
+        min,
+        hour,
+        day,
+        month,
+        year,
     ]
 }
 
@@ -2615,14 +3027,28 @@ fn build_single_command(ca: u16, ioa: u32, value: bool, select: bool, qu: u8, co
     let ca_bytes = ca.to_le_bytes();
     let ioa_bytes = ioa.to_le_bytes();
     let mut sco = (qu & 0x1F) << 2;
-    if value { sco |= 0x01; }
-    if select { sco |= 0x80; }
+    if value {
+        sco |= 0x01;
+    }
+    if select {
+        sco |= 0x80;
+    }
     vec![
-        0x68, 0x0E,
-        0x00, 0x00, 0x00, 0x00,
-        45, 0x01, cot, 0x00,
-        ca_bytes[0], ca_bytes[1],
-        ioa_bytes[0], ioa_bytes[1], ioa_bytes[2],
+        0x68,
+        0x0E,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        45,
+        0x01,
+        cot,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        ioa_bytes[0],
+        ioa_bytes[1],
+        ioa_bytes[2],
         sco,
     ]
 }
@@ -2631,13 +3057,25 @@ fn build_double_command(ca: u16, ioa: u32, value: u8, select: bool, qu: u8, cot:
     let ca_bytes = ca.to_le_bytes();
     let ioa_bytes = ioa.to_le_bytes();
     let mut dco = (value & 0x03) | ((qu & 0x1F) << 2);
-    if select { dco |= 0x80; }
+    if select {
+        dco |= 0x80;
+    }
     vec![
-        0x68, 0x0E,
-        0x00, 0x00, 0x00, 0x00,
-        46, 0x01, cot, 0x00,
-        ca_bytes[0], ca_bytes[1],
-        ioa_bytes[0], ioa_bytes[1], ioa_bytes[2],
+        0x68,
+        0x0E,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        46,
+        0x01,
+        cot,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        ioa_bytes[0],
+        ioa_bytes[1],
+        ioa_bytes[2],
         dco,
     ]
 }
@@ -2646,30 +3084,62 @@ fn build_step_command(ca: u16, ioa: u32, value: u8, select: bool, qu: u8, cot: u
     let ca_bytes = ca.to_le_bytes();
     let ioa_bytes = ioa.to_le_bytes();
     let mut rco = (value & 0x03) | ((qu & 0x1F) << 2);
-    if select { rco |= 0x80; }
+    if select {
+        rco |= 0x80;
+    }
     vec![
-        0x68, 0x0E,
-        0x00, 0x00, 0x00, 0x00,
-        47, 0x01, cot, 0x00,
-        ca_bytes[0], ca_bytes[1],
-        ioa_bytes[0], ioa_bytes[1], ioa_bytes[2],
+        0x68,
+        0x0E,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        47,
+        0x01,
+        cot,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        ioa_bytes[0],
+        ioa_bytes[1],
+        ioa_bytes[2],
         rco,
     ]
 }
 
-fn build_setpoint_normalized(ca: u16, ioa: u32, nva: i16, select: bool, ql: u8, cot: u8) -> Vec<u8> {
+fn build_setpoint_normalized(
+    ca: u16,
+    ioa: u32,
+    nva: i16,
+    select: bool,
+    ql: u8,
+    cot: u8,
+) -> Vec<u8> {
     let ca_bytes = ca.to_le_bytes();
     let ioa_bytes = ioa.to_le_bytes();
     let nva_bytes = nva.to_le_bytes();
     let mut qos = ql & 0x7F;
-    if select { qos |= 0x80; }
+    if select {
+        qos |= 0x80;
+    }
     vec![
-        0x68, 0x10,
-        0x00, 0x00, 0x00, 0x00,
-        48, 0x01, cot, 0x00,
-        ca_bytes[0], ca_bytes[1],
-        ioa_bytes[0], ioa_bytes[1], ioa_bytes[2],
-        nva_bytes[0], nva_bytes[1],
+        0x68,
+        0x10,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        48,
+        0x01,
+        cot,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        ioa_bytes[0],
+        ioa_bytes[1],
+        ioa_bytes[2],
+        nva_bytes[0],
+        nva_bytes[1],
         qos,
     ]
 }
@@ -2679,31 +3149,66 @@ fn build_setpoint_scaled(ca: u16, ioa: u32, value: i16, select: bool, ql: u8, co
     let ioa_bytes = ioa.to_le_bytes();
     let sva_bytes = value.to_le_bytes();
     let mut qos = ql & 0x7F;
-    if select { qos |= 0x80; }
+    if select {
+        qos |= 0x80;
+    }
     vec![
-        0x68, 0x10,
-        0x00, 0x00, 0x00, 0x00,
-        49, 0x01, cot, 0x00,
-        ca_bytes[0], ca_bytes[1],
-        ioa_bytes[0], ioa_bytes[1], ioa_bytes[2],
-        sva_bytes[0], sva_bytes[1],
+        0x68,
+        0x10,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        49,
+        0x01,
+        cot,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        ioa_bytes[0],
+        ioa_bytes[1],
+        ioa_bytes[2],
+        sva_bytes[0],
+        sva_bytes[1],
         qos,
     ]
 }
 
-fn build_setpoint_float_command(ca: u16, ioa: u32, value: f32, select: bool, ql: u8, cot: u8) -> Vec<u8> {
+fn build_setpoint_float_command(
+    ca: u16,
+    ioa: u32,
+    value: f32,
+    select: bool,
+    ql: u8,
+    cot: u8,
+) -> Vec<u8> {
     let ca_bytes = ca.to_le_bytes();
     let ioa_bytes = ioa.to_le_bytes();
     let val_bytes = value.to_le_bytes();
     let mut qos = ql & 0x7F;
-    if select { qos |= 0x80; }
+    if select {
+        qos |= 0x80;
+    }
     vec![
-        0x68, 0x12,
-        0x00, 0x00, 0x00, 0x00,
-        50, 0x01, cot, 0x00,
-        ca_bytes[0], ca_bytes[1],
-        ioa_bytes[0], ioa_bytes[1], ioa_bytes[2],
-        val_bytes[0], val_bytes[1], val_bytes[2], val_bytes[3],
+        0x68,
+        0x12,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        50,
+        0x01,
+        cot,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        ioa_bytes[0],
+        ioa_bytes[1],
+        ioa_bytes[2],
+        val_bytes[0],
+        val_bytes[1],
+        val_bytes[2],
+        val_bytes[3],
         qos,
     ]
 }
@@ -2713,12 +3218,25 @@ fn build_bitstring_command(ca: u16, ioa: u32, value: u32, cot: u8) -> Vec<u8> {
     let ioa_bytes = ioa.to_le_bytes();
     let val_bytes = value.to_le_bytes();
     vec![
-        0x68, 0x11,
-        0x00, 0x00, 0x00, 0x00,
-        51, 0x01, cot, 0x00,
-        ca_bytes[0], ca_bytes[1],
-        ioa_bytes[0], ioa_bytes[1], ioa_bytes[2],
-        val_bytes[0], val_bytes[1], val_bytes[2], val_bytes[3],
+        0x68,
+        0x11,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        51,
+        0x01,
+        cot,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        ioa_bytes[0],
+        ioa_bytes[1],
+        ioa_bytes[2],
+        val_bytes[0],
+        val_bytes[1],
+        val_bytes[2],
+        val_bytes[3],
     ]
 }
 
@@ -2752,14 +3270,14 @@ mod tests {
     #[test]
     fn test_asdu_element_size_cp24_types() {
         // CP24Time2a (TA) 变体:值段与 NA 相同,时标 3 字节。
-        assert_eq!(asdu_element_size(2), Some((1, 3)));   // M_SP_TA_1
-        assert_eq!(asdu_element_size(4), Some((1, 3)));   // M_DP_TA_1
-        assert_eq!(asdu_element_size(6), Some((2, 3)));   // M_ST_TA_1
-        assert_eq!(asdu_element_size(10), Some((3, 3)));  // M_ME_TA_1
-        assert_eq!(asdu_element_size(12), Some((3, 3)));  // M_ME_TB_1
-        assert_eq!(asdu_element_size(14), Some((5, 3)));  // M_ME_TC_1
-        // CP56 对照
-        assert_eq!(asdu_element_size(30), Some((1, 7)));  // M_SP_TB_1
+        assert_eq!(asdu_element_size(2), Some((1, 3))); // M_SP_TA_1
+        assert_eq!(asdu_element_size(4), Some((1, 3))); // M_DP_TA_1
+        assert_eq!(asdu_element_size(6), Some((2, 3))); // M_ST_TA_1
+        assert_eq!(asdu_element_size(10), Some((3, 3))); // M_ME_TA_1
+        assert_eq!(asdu_element_size(12), Some((3, 3))); // M_ME_TB_1
+        assert_eq!(asdu_element_size(14), Some((5, 3))); // M_ME_TC_1
+                                                         // CP56 对照
+        assert_eq!(asdu_element_size(30), Some((1, 7))); // M_SP_TB_1
     }
 
     #[test]
@@ -2937,8 +3455,8 @@ mod tests {
     #[test]
     fn test_tls_version_policy_serde_snake_case() {
         let auto = serde_json::to_string(&TlsVersionPolicy::Auto).unwrap();
-        let v12  = serde_json::to_string(&TlsVersionPolicy::Tls12Only).unwrap();
-        let v13  = serde_json::to_string(&TlsVersionPolicy::Tls13Only).unwrap();
+        let v12 = serde_json::to_string(&TlsVersionPolicy::Tls12Only).unwrap();
+        let v13 = serde_json::to_string(&TlsVersionPolicy::Tls13Only).unwrap();
         assert_eq!(auto, "\"auto\"");
         assert_eq!(v12, "\"tls12_only\"");
         assert_eq!(v13, "\"tls13_only\"");
@@ -3013,26 +3531,40 @@ mod tests {
         // M_ME_NC_1(type 13),1 对象,COT=3,CA=1,IOA=100,float 0.0,QDS=NT(0x40)
         let frame: Vec<u8> = vec![
             0x68, 0x14, 0, 0, 0, 0, // start + len + APCI
-            13, 0x01, 3, 0x00,      // type / vsq(1 obj,SQ=0) / cot / oa
-            1, 0,                   // CA=1
-            100, 0, 0,              // IOA=100
-            0, 0, 0, 0,             // IEEE float 0.0
-            0x40,                   // QDS = NT
+            13, 0x01, 3, 0x00, // type / vsq(1 obj,SQ=0) / cot / oa
+            1, 0, // CA=1
+            100, 0, 0, // IOA=100
+            0, 0, 0, 0,    // IEEE float 0.0
+            0x40, // QDS = NT
         ];
         let handle = rt.handle().clone();
         let configured_cas = Arc::new(std::sync::RwLock::new(Vec::<u16>::new()));
         std::thread::scope(|s| {
             s.spawn(|| {
                 let _g = handle.enter();
-                parse_and_store_asdu(&frame, &received, &None, &tx, &None, &configured_cas, 0xFFFF);
+                parse_and_store_asdu(
+                    &frame,
+                    &received,
+                    &None,
+                    &tx,
+                    &None,
+                    &configured_cas,
+                    0xFFFF,
+                );
             });
         });
 
         let guard = received.try_read().unwrap();
         let pts = guard.all_sorted();
-        let (_, p) = pts.iter().find(|(_, p)| p.ioa == 100).expect("point should be stored");
+        let (_, p) = pts
+            .iter()
+            .find(|(_, p)| p.ioa == 100)
+            .expect("point should be stored");
         assert!(p.quality.nt, "NT 应解码到点上");
-        assert!(!p.quality.iv && !p.quality.ov && !p.quality.bl && !p.quality.sb, "未置位品质应为 false");
+        assert!(
+            !p.quality.iv && !p.quality.ov && !p.quality.bl && !p.quality.sb,
+            "未置位品质应为 false"
+        );
     }
 
     #[tokio::test]
@@ -3064,12 +3596,24 @@ mod tests {
 
         let testfr_act = [0x68u8, 0x04, 0x43, 0x00, 0x00, 0x00];
         process_received_frame(
-            &testfr_act, &received, &log, &mut writer, &protocol,
-            &ack_notify, &control_tx, &None, &configured_cas, 0xFFFF,
+            &testfr_act,
+            &received,
+            &log,
+            &mut writer,
+            &protocol,
+            &ack_notify,
+            &control_tx,
+            &None,
+            &configured_cas,
+            0xFFFF,
         );
 
         // 链路上确实回发了 TESTFR CON
-        assert_eq!(writer.0, vec![0x68, 0x04, 0x83, 0x00, 0x00, 0x00], "应回发 TESTFR CON");
+        assert_eq!(
+            writer.0,
+            vec![0x68, 0x04, 0x83, 0x00, 0x00, 0x00],
+            "应回发 TESTFR CON"
+        );
 
         // 通信日志里必须有一条 Tx / UTestCon
         let logs = collector.get_all().await;
@@ -3102,7 +3646,8 @@ mod tests {
     #[test]
     fn test_master_config_serde_back_compat() {
         // Old configs without the new protocol fields must still deserialize.
-        let json = r#"{"target_address":"127.0.0.1","port":2404,"common_address":1,"timeout_ms":3000}"#;
+        let json =
+            r#"{"target_address":"127.0.0.1","port":2404,"common_address":1,"timeout_ms":3000}"#;
         let cfg: MasterConfig = serde_json::from_str(json).unwrap();
         assert_eq!(cfg.t1, 15); // pulled from default_t1
         assert_eq!(cfg.channel_retry_s, 5);
@@ -3212,7 +3757,7 @@ mod tests {
         assert_eq!(frame[1], 0x11);
         assert_eq!(frame[6], 51);
         assert_eq!(frame[8], 6); // COT
-        // BSI 4 bytes LE at frame[15..19]
+                                 // BSI 4 bytes LE at frame[15..19]
         assert_eq!(frame[15], 0xEF);
         assert_eq!(frame[16], 0xBE);
         assert_eq!(frame[17], 0xAD);
@@ -3231,7 +3776,10 @@ mod tests {
         assert_eq!(AsduTypeId::from_u8(47), Some(AsduTypeId::CRcNa1));
         assert_eq!(AsduTypeId::CRcNa1.name(), "C_RC_NA_1");
         assert_eq!(AsduTypeId::CRcNa1.description(), "步调节命令");
-        assert_eq!(AsduTypeId::CRcNa1.category(), crate::types::DataCategory::StepCommand);
+        assert_eq!(
+            AsduTypeId::CRcNa1.category(),
+            crate::types::DataCategory::StepCommand
+        );
     }
 
     #[test]
@@ -3289,19 +3837,19 @@ mod tests {
         let cfg = MasterConfig::default();
         let configured: Vec<u16> = vec![1];
         let mut frame = vec![
-            0x68, 0x0E, 0x00, 0x00, 0x00, 0x00,
-            1u8,        // TypeID
-            0x01,       // VSQ: N=1
-            0x14,       // CauseTx = 20 (响应总召)
-            0x00,
-            99u8, 0x00, // CA = 99 (little-endian)
+            0x68, 0x0E, 0x00, 0x00, 0x00, 0x00, 1u8,  // TypeID
+            0x01, // VSQ: N=1
+            0x14, // CauseTx = 20 (响应总召)
+            0x00, 99u8, 0x00, // CA = 99 (little-endian)
             0x01, 0x00, 0x00, // IOA = 1
-            0x00,       // SIQ
+            0x00, // SIQ
         ];
         frame[1] = (frame.len() - 2) as u8;
 
         let mut hits: Vec<u16> = Vec::new();
-        filter_unknown_ca(&frame, &configured, cfg.broadcast_address, |ca| hits.push(ca));
+        filter_unknown_ca(&frame, &configured, cfg.broadcast_address, |ca| {
+            hits.push(ca)
+        });
         assert_eq!(hits, vec![99]);
     }
 
@@ -3309,12 +3857,13 @@ mod tests {
     fn receive_path_skips_all_control_response_types() {
         let cfg = MasterConfig::default();
         for type_id in [45u8, 50, 51, 58, 63, 64] {
-            let frame = vec![
-                0x68, 0x0E, 0, 0, 0, 0, type_id, 1, 7, 0, 99, 0, 1, 0, 0, 0,
-            ];
+            let frame = vec![0x68, 0x0E, 0, 0, 0, 0, type_id, 1, 7, 0, 99, 0, 1, 0, 0, 0];
             let mut hits = Vec::new();
             filter_unknown_ca(&frame, &[], cfg.broadcast_address, |ca| hits.push(ca));
-            assert!(hits.is_empty(), "control response type {type_id} must not discover CA");
+            assert!(
+                hits.is_empty(),
+                "control response type {type_id} must not discover CA"
+            );
         }
     }
 
@@ -3337,9 +3886,9 @@ mod tests {
                 &configured_cas,
                 0xFFFF,
             );
-            let response = rx.try_recv().unwrap_or_else(|_| {
-                panic!("control response type {type_id} should be dispatched")
-            });
+            let response = rx
+                .try_recv()
+                .unwrap_or_else(|_| panic!("control response type {type_id} should be dispatched"));
             assert_eq!(response.asdu_type, type_id);
             assert_eq!(response.ioa, 0x1234);
             assert_eq!(response.cot, 7);
@@ -3352,12 +3901,14 @@ mod tests {
         let cfg = MasterConfig::default();
         let configured: Vec<u16> = vec![1];
         let mut frame = vec![
-            0x68, 0x0E, 0x00, 0x00, 0x00, 0x00,
-            1u8, 0x01, 0x14, 0x00, 1u8, 0x00, 0x01, 0x00, 0x00, 0x00,
+            0x68, 0x0E, 0x00, 0x00, 0x00, 0x00, 1u8, 0x01, 0x14, 0x00, 1u8, 0x00, 0x01, 0x00, 0x00,
+            0x00,
         ];
         frame[1] = (frame.len() - 2) as u8;
         let mut hits: Vec<u16> = Vec::new();
-        filter_unknown_ca(&frame, &configured, cfg.broadcast_address, |ca| hits.push(ca));
+        filter_unknown_ca(&frame, &configured, cfg.broadcast_address, |ca| {
+            hits.push(ca)
+        });
         assert!(hits.is_empty(), "configured CA must not trigger inbox");
     }
 
@@ -3366,13 +3917,18 @@ mod tests {
         let cfg = MasterConfig::default(); // broadcast = 0xFFFF
         let configured: Vec<u16> = vec![];
         let mut frame = vec![
-            0x68, 0x0E, 0x00, 0x00, 0x00, 0x00,
-            1u8, 0x01, 0x14, 0x00, 0xFF, 0xFF, 0x01, 0x00, 0x00, 0x00,
+            0x68, 0x0E, 0x00, 0x00, 0x00, 0x00, 1u8, 0x01, 0x14, 0x00, 0xFF, 0xFF, 0x01, 0x00,
+            0x00, 0x00,
         ];
         frame[1] = (frame.len() - 2) as u8;
         let mut hits: Vec<u16> = Vec::new();
-        filter_unknown_ca(&frame, &configured, cfg.broadcast_address, |ca| hits.push(ca));
-        assert!(hits.is_empty(), "slave reflecting broadcast addr must not persist");
+        filter_unknown_ca(&frame, &configured, cfg.broadcast_address, |ca| {
+            hits.push(ca)
+        });
+        assert!(
+            hits.is_empty(),
+            "slave reflecting broadcast addr must not persist"
+        );
     }
 
     #[tokio::test(start_paused = true)]
@@ -3382,13 +3938,17 @@ mod tests {
         let (inbox, mut rx, _h) = ca_debouncer::spawn(Duration::from_secs(60));
         let mut conn = MasterConnection::new(MasterConfig::default()).with_ca_inbox(inbox);
         // 模拟接收到未知 CA(直接调内部 API 喂)
-        if let Some(ix) = conn.ca_inbox.as_ref() { ix.push(77); }
+        if let Some(ix) = conn.ca_inbox.as_ref() {
+            ix.push(77);
+        }
 
         // 断连:必须把 ca_inbox drop 掉
         conn.shutdown_for_test();
         // debouncer 因 sender 关闭而强制 flush 一次
         let ev = tokio::time::timeout(Duration::from_secs(3), rx.recv())
-            .await.expect("flush timeout").expect("no event");
+            .await
+            .expect("flush timeout")
+            .expect("no event");
         assert_eq!(ev.new_cas, vec![77]);
     }
 
@@ -3405,8 +3965,7 @@ mod tests {
             }
         }
 
-        let (inbox, mut flush_rx, debouncer_handle) =
-            ca_debouncer::spawn(Duration::from_secs(60));
+        let (inbox, mut flush_rx, debouncer_handle) = ca_debouncer::spawn(Duration::from_secs(60));
         inbox.push(77);
         let mut conn = MasterConnection::new(MasterConfig::default()).with_ca_inbox(inbox);
         // Mirror the receive-loop EOF transition: protocol state has already
@@ -3433,7 +3992,9 @@ mod tests {
             let _ = periodic_started_tx.send(());
             std::future::pending::<()>().await;
         }));
-        periodic_started_rx.await.expect("periodic task should start");
+        periodic_started_rx
+            .await
+            .expect("periodic task should start");
 
         let result = conn.disconnect().await;
         assert!(matches!(result, Err(MasterError::NotConnected)));

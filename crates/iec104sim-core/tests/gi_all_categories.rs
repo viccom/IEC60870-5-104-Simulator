@@ -20,8 +20,8 @@ fn free_port() -> u16 {
 const EXPECTED_NA_TYPES: [(AsduTypeId, &str); 7] = [
     (AsduTypeId::MSpNa1, "SinglePoint"),
     (AsduTypeId::MDpNa1, "DoublePoint"),
-    (AsduTypeId::MStNa1, "StepPosition"),  // Type 5 — 7.1/7.2 补齐
-    (AsduTypeId::MBoNa1, "Bitstring"),     // Type 7 — 7.1/7.2 补齐
+    (AsduTypeId::MStNa1, "StepPosition"), // Type 5 — 7.1/7.2 补齐
+    (AsduTypeId::MBoNa1, "Bitstring"),    // Type 7 — 7.1/7.2 补齐
     (AsduTypeId::MMeNa1, "NormalizedMeasured"),
     (AsduTypeId::MMeNb1, "ScaledMeasured"),
     (AsduTypeId::MMeNc1, "FloatMeasured"),

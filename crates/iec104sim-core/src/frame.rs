@@ -13,13 +13,9 @@ pub enum FrameType {
         common_address: u16,
     },
     /// S-frame (Supervisory)
-    SFrame {
-        recv_seq: u16,
-    },
+    SFrame { recv_seq: u16 },
     /// U-frame (Unnumbered)
-    UFrame {
-        kind: UFrameKind,
-    },
+    UFrame { kind: UFrameKind },
 }
 
 /// U-frame subtypes.
@@ -78,7 +74,8 @@ pub fn parse_apci(data: &[u8]) -> Result<FrameType, FrameError> {
         let (asdu_type, cause, common_address) = if data.len() >= 10 {
             let asdu_type = data[6];
             let cause = data[8];
-            let ca = u16::from_le_bytes([data[10.min(data.len() - 1)], data[11.min(data.len() - 1)]]);
+            let ca =
+                u16::from_le_bytes([data[10.min(data.len() - 1)], data[11.min(data.len() - 1)]]);
             (asdu_type, cause, ca)
         } else {
             (0, 0, 0)
@@ -115,14 +112,23 @@ pub fn parse_apci(data: &[u8]) -> Result<FrameType, FrameError> {
 /// Format a frame summary for display.
 pub fn format_frame_summary(frame: &FrameType) -> String {
     match frame {
-        FrameType::IFrame { send_seq, recv_seq, asdu_type, cause, common_address } => {
+        FrameType::IFrame {
+            send_seq,
+            recv_seq,
+            asdu_type,
+            cause,
+            common_address,
+        } => {
             let type_name = crate::types::AsduTypeId::from_u8(*asdu_type)
                 .map(|t| t.name().to_string())
                 .unwrap_or_else(|| format!("Type{}", asdu_type));
             let cause_name = crate::types::CauseOfTransmission::from_u8(*cause)
                 .map(|c| c.name().to_string())
                 .unwrap_or_else(|| format!("CoT{}", cause));
-            format!("I [S={} R={}] {} {} CA={}", send_seq, recv_seq, type_name, cause_name, common_address)
+            format!(
+                "I [S={} R={}] {} {} CA={}",
+                send_seq, recv_seq, type_name, cause_name, common_address
+            )
         }
         FrameType::SFrame { recv_seq } => {
             format!("S [R={}]", recv_seq)
@@ -161,14 +167,24 @@ mod tests {
     fn test_parse_u_frame_startdt_act() {
         let data = [0x68, 0x04, 0x07, 0x00, 0x00, 0x00];
         let frame = parse_apci(&data).unwrap();
-        assert_eq!(frame, FrameType::UFrame { kind: UFrameKind::StartDtAct });
+        assert_eq!(
+            frame,
+            FrameType::UFrame {
+                kind: UFrameKind::StartDtAct
+            }
+        );
     }
 
     #[test]
     fn test_parse_u_frame_startdt_con() {
         let data = [0x68, 0x04, 0x0B, 0x00, 0x00, 0x00];
         let frame = parse_apci(&data).unwrap();
-        assert_eq!(frame, FrameType::UFrame { kind: UFrameKind::StartDtCon });
+        assert_eq!(
+            frame,
+            FrameType::UFrame {
+                kind: UFrameKind::StartDtCon
+            }
+        );
     }
 
     #[test]

@@ -122,7 +122,10 @@ async fn tls_reconnect_tls12_only() {
 // connect (before any reconnect logic runs). That is a documented platform
 // limitation, not a reconnect defect — so this case only exercises the
 // reconnect path under TLS 1.3 on Linux (OpenSSL) / Windows (SChannel).
-#[cfg_attr(target_vendor = "apple", ignore = "native-tls 0.2 TLS 1.3 client unreliable on macOS")]
+#[cfg_attr(
+    target_vendor = "apple",
+    ignore = "native-tls 0.2 TLS 1.3 client unreliable on macOS"
+)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn tls_reconnect_tls13_only() {
     if let Err(e) = run_reconnect(TlsVersionPolicy::Tls13Only, 300).await {
@@ -131,7 +134,9 @@ async fn tls_reconnect_tls13_only() {
         // macOS 的已知平台限制同类,按跳过处理而非失败。真正的重连缺陷表现为
         // 第二次连接失败,不会落入这个首连告警分支。
         if e.contains("FIRST connect failed") && e.contains("protocol version") {
-            eprintln!("skipping tls_reconnect_tls13_only: platform TLS stack cannot pin TLS 1.3: {e}");
+            eprintln!(
+                "skipping tls_reconnect_tls13_only: platform TLS stack cannot pin TLS 1.3: {e}"
+            );
             return;
         }
         panic!("Tls13Only reconnect failed: {e}");

@@ -1073,10 +1073,21 @@ async fn disabled_clock_sync_with_cot8_logs_actual_unknown_cot_reply() {
 fn build_sc_execute_frame(ca: u16) -> Vec<u8> {
     let ca_bytes = ca.to_le_bytes();
     vec![
-        0x68, 0x0E, 0x00, 0x00, 0x00, 0x00,
-        45, 0x01, 6, 0x00,
-        ca_bytes[0], ca_bytes[1],
-        0x01, 0x00, 0x00, // IOA=1
+        0x68,
+        0x0E,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        45,
+        0x01,
+        6,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        0x01,
+        0x00,
+        0x00, // IOA=1
         0x01, // SCO: execute, ON
     ]
 }
@@ -1095,7 +1106,9 @@ async fn execute_sends_act_term_by_default() {
 
     let mut got_term = false;
     while let Some((frame, ctrl1)) = read_one_frame(&mut stream) {
-        if ctrl1 & 0x01 != 0 { continue; }
+        if ctrl1 & 0x01 != 0 {
+            continue;
+        }
         if frame.len() > 8 && frame[6] == 45 && iframe_cot(&frame) & 0x3F == 10 {
             got_term = true;
             break;
@@ -1124,7 +1137,9 @@ async fn execute_without_act_term_when_disabled() {
 
     // 后续帧(直到 2s 读超时)不得再出现 type=45 的 ACT_TERM(10)。
     while let Some((frame, ctrl1)) = read_one_frame(&mut stream) {
-        if ctrl1 & 0x01 != 0 { continue; }
+        if ctrl1 & 0x01 != 0 {
+            continue;
+        }
         assert!(
             !(frame.len() > 8 && frame[6] == 45 && iframe_cot(&frame) & 0x3F == 10),
             "Actterm 关闭后不应出现 ACT_TERM 帧: {:02X?}",
@@ -1141,8 +1156,12 @@ fn iframe_of_type<S: Read>(stream: &mut S, asdu_type: u8) -> Vec<u8> {
     loop {
         match read_one_frame(stream) {
             Some((frame, ctrl1)) => {
-                if ctrl1 & 0x01 != 0 { continue; } // S/U 帧
-                if frame.len() > 8 && frame[6] == asdu_type { return frame; }
+                if ctrl1 & 0x01 != 0 {
+                    continue;
+                } // S/U 帧
+                if frame.len() > 8 && frame[6] == asdu_type {
+                    return frame;
+                }
             }
             None => panic!("读超时/EOF,未收到 type={} 的 I 帧", asdu_type),
         }
@@ -1171,8 +1190,10 @@ async fn remote_ops_switches_apply_on_live_connection() {
     send(&mut stream, &build_clock_sync_frame(1, 6));
     let resp = iframe_of_type(&mut stream, 103);
     assert_eq!(
-        iframe_cot(&resp) & 0x3F, 7,
-        "运行中关闭后同一连接上应立即回 COT=7+P/N,实际 COT 字节={:#04X}", resp[8]
+        iframe_cot(&resp) & 0x3F,
+        7,
+        "运行中关闭后同一连接上应立即回 COT=7+P/N,实际 COT 字节={:#04X}",
+        resp[8]
     );
     assert!(iframe_negative(&resp), "COT=7 拒收应带 negative 位");
 
@@ -1192,7 +1213,9 @@ async fn remote_ops_switches_apply_on_live_connection() {
     let con = iframe_of_type(&mut stream, 45);
     assert_eq!(iframe_cot(&con) & 0x3F, 7, "执行首帧应为 ACT_CON(7)");
     while let Some((frame, ctrl1)) = read_one_frame(&mut stream) {
-        if ctrl1 & 0x01 != 0 { continue; }
+        if ctrl1 & 0x01 != 0 {
+            continue;
+        }
         assert!(
             !(frame.len() > 8 && frame[6] == 45 && iframe_cot(&frame) & 0x3F == 10),
             "运行中关闭 Actterm 后同一连接上不应再出现 ACT_TERM: {:02X?}",
@@ -1203,9 +1226,7 @@ async fn remote_ops_switches_apply_on_live_connection() {
     let _ = slave.stop().await;
 }
 
-async fn spawn_tls_clock_slave(
-    answer_clock_sync: bool,
-) -> (SlaveServer, u16, tempfile::TempDir) {
+async fn spawn_tls_clock_slave(answer_clock_sync: bool) -> (SlaveServer, u16, tempfile::TempDir) {
     let certs = cert_gen::generate();
     let tmp = tempfile::tempdir().unwrap();
     let paths = cert_gen::write_to_dir(&certs, tmp.path());
@@ -1266,10 +1287,15 @@ async fn clock_sync_rejected_when_answer_disabled_over_tls() {
 
     assert_eq!(resp[6], 103, "应答应回显 type=103");
     assert_eq!(
-        iframe_cot(&resp) & 0x3F, 7,
-        "TLS 路径关闭后 103 应回 COT=7+P/N,实际 COT 字节={:#04X}", resp[8]
+        iframe_cot(&resp) & 0x3F,
+        7,
+        "TLS 路径关闭后 103 应回 COT=7+P/N,实际 COT 字节={:#04X}",
+        resp[8]
     );
-    assert!(iframe_negative(&resp), "TLS 路径 COT=7 拒收应带 negative 位");
+    assert!(
+        iframe_negative(&resp),
+        "TLS 路径 COT=7 拒收应带 negative 位"
+    );
 
     let _ = slave.stop().await;
 }

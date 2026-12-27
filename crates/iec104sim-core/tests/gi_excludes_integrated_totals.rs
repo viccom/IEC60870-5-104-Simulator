@@ -56,8 +56,14 @@ async fn gi_must_not_return_integrated_totals() {
         let data = master.received_data.read().await;
         let map = data.ca_map(1).expect("CA=1 map missing after GI");
         // 过程信息应到齐(抽样:单点 + 浮点测量)。
-        assert!(map.get(1, AsduTypeId::MSpNa1).is_some(), "GI 后缺少 SinglePoint");
-        assert!(map.get(1, AsduTypeId::MMeNc1).is_some(), "GI 后缺少 FloatMeasured");
+        assert!(
+            map.get(1, AsduTypeId::MSpNa1).is_some(),
+            "GI 后缺少 SinglePoint"
+        );
+        assert!(
+            map.get(1, AsduTypeId::MMeNc1).is_some(),
+            "GI 后缺少 FloatMeasured"
+        );
         // 累积量不应被总召唤带回 —— 这是被复现的 bug。
         assert!(
             map.get(1, AsduTypeId::MItNa1).is_none(),

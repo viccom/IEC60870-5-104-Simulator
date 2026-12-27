@@ -5,8 +5,7 @@
 use iec104sim_core::data_point::DataPointValue;
 use iec104sim_core::master::{MasterConfig, MasterConnection, TlsConfig};
 use iec104sim_core::slave::{
-    RemoteOperationConfig, SlaveError, SlaveServer, SlaveTlsConfig, SlaveTransportConfig,
-    Station,
+    RemoteOperationConfig, SlaveError, SlaveServer, SlaveTlsConfig, SlaveTransportConfig, Station,
 };
 use iec104sim_core::types::AsduTypeId;
 use std::process::Command;
@@ -127,15 +126,23 @@ mod capture {
 
         let child = Command::new("tcpdump")
             .args([
-                "-i", "lo0",
-                "-w", pcap_path.to_str().unwrap(),
-                "-s", "0",
+                "-i",
+                "lo0",
+                "-w",
+                pcap_path.to_str().unwrap(),
+                "-s",
+                "0",
                 &format!("port {}", port),
             ])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
-            .map_err(|e| format!("spawn tcpdump: {} (need BPF permissions — try: brew install --cask wireshark)", e))?;
+            .map_err(|e| {
+                format!(
+                    "spawn tcpdump: {} (need BPF permissions — try: brew install --cask wireshark)",
+                    e
+                )
+            })?;
 
         Ok(PacketCapture { child, pcap_path })
     }
@@ -146,7 +153,9 @@ mod capture {
             unsafe {
                 libc::kill(self.child.id() as i32, libc::SIGTERM);
             }
-            self.child.wait().map_err(|e| format!("wait tcpdump: {}", e))?;
+            self.child
+                .wait()
+                .map_err(|e| format!("wait tcpdump: {}", e))?;
             std::thread::sleep(std::time::Duration::from_millis(200));
             Ok(())
         }
@@ -161,31 +170,52 @@ mod capture {
 
         // 1. Check TLS handshake exists
         let output = Command::new("tshark")
-            .args(["-r", pcap, "-Y", "tls.handshake", "-T", "fields", "-e", "tls.handshake.type"])
+            .args([
+                "-r",
+                pcap,
+                "-Y",
+                "tls.handshake",
+                "-T",
+                "fields",
+                "-e",
+                "tls.handshake.type",
+            ])
             .output()
             .expect("failed to run tshark");
         let handshake_types = String::from_utf8_lossy(&output.stdout);
         assert!(
             handshake_types.contains("1"),
             "No ClientHello found in pcap: {}\ntshark output: {}",
-            pcap, handshake_types
+            pcap,
+            handshake_types
         );
         assert!(
             handshake_types.contains("2"),
             "No ServerHello found in pcap: {}\ntshark output: {}",
-            pcap, handshake_types
+            pcap,
+            handshake_types
         );
 
         // 2. Check no plaintext IEC 104 is visible
         let output = Command::new("tshark")
-            .args(["-r", pcap, "-Y", "iec60870_104", "-T", "fields", "-e", "frame.number"])
+            .args([
+                "-r",
+                pcap,
+                "-Y",
+                "iec60870_104",
+                "-T",
+                "fields",
+                "-e",
+                "frame.number",
+            ])
             .output()
             .expect("failed to run tshark");
         let iec104_frames = String::from_utf8_lossy(&output.stdout).trim().to_string();
         assert!(
             iec104_frames.is_empty(),
             "Plaintext IEC 104 frames leaked through TLS! pcap: {}\nFrame numbers: {}",
-            pcap, iec104_frames
+            pcap,
+            iec104_frames
         );
 
         // 3. Check encrypted TLS records exist. TLS 1.2 exposes the inner
@@ -221,7 +251,9 @@ mod capture {
 // would be starved and the handshake would time out.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn test_tls_handshake_one_way() {
-    if !check_tools_available() { return; }
+    if !check_tools_available() {
+        return;
+    }
 
     let port = free_port();
     let certs = cert_gen::generate();
@@ -243,13 +275,15 @@ async fn test_tls_handshake_one_way() {
         },
     };
     let mut slave = SlaveServer::new(transport);
-    slave.add_station(Station::with_default_points(1, "TLS Test", 2)).await.unwrap();
+    slave
+        .add_station(Station::with_default_points(1, "TLS Test", 2))
+        .await
+        .unwrap();
     slave.start().await.unwrap();
     sleep(Duration::from_millis(300)).await;
 
     // Start packet capture
-    let mut cap = capture::start("tls_handshake_one_way", port)
-        .expect("failed to start capture");
+    let mut cap = capture::start("tls_handshake_one_way", port).expect("failed to start capture");
     sleep(Duration::from_millis(500)).await;
 
     // Connect master with TLS, trusting our CA
@@ -271,7 +305,11 @@ async fn test_tls_handshake_one_way() {
     };
     let mut master = MasterConnection::new(config);
     let connect_result = master.connect().await;
-    assert!(connect_result.is_ok(), "TLS connection should succeed: {:?}", connect_result.err());
+    assert!(
+        connect_result.is_ok(),
+        "TLS connection should succeed: {:?}",
+        connect_result.err()
+    );
     sleep(Duration::from_millis(500)).await;
 
     // Disconnect and stop capture
@@ -291,7 +329,9 @@ async fn test_tls_handshake_one_way() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn test_tls_handshake_mtls() {
     let _identity_guard = MTLS_CLIENT_IDENTITY_LOCK.lock().await;
-    if !check_tools_available() { return; }
+    if !check_tools_available() {
+        return;
+    }
 
     let port = free_port();
     let certs = cert_gen::generate();
@@ -313,12 +353,14 @@ async fn test_tls_handshake_mtls() {
         },
     };
     let mut slave = SlaveServer::new(transport);
-    slave.add_station(Station::with_default_points(1, "mTLS Test", 2)).await.unwrap();
+    slave
+        .add_station(Station::with_default_points(1, "mTLS Test", 2))
+        .await
+        .unwrap();
     slave.start().await.unwrap();
     sleep(Duration::from_millis(300)).await;
 
-    let mut cap = capture::start("tls_handshake_mtls", port)
-        .expect("failed to start capture");
+    let mut cap = capture::start("tls_handshake_mtls", port).expect("failed to start capture");
     sleep(Duration::from_millis(500)).await;
 
     // Master with client cert via PKCS12 (macOS Security framework requires this for ECDSA)
@@ -340,7 +382,11 @@ async fn test_tls_handshake_mtls() {
     };
     let mut master = MasterConnection::new(config);
     let connect_result = master.connect().await;
-    assert!(connect_result.is_ok(), "mTLS connection should succeed: {:?}", connect_result.err());
+    assert!(
+        connect_result.is_ok(),
+        "mTLS connection should succeed: {:?}",
+        connect_result.err()
+    );
     sleep(Duration::from_millis(500)).await;
 
     master.disconnect().await.unwrap();
@@ -397,9 +443,7 @@ async fn test_rustls_mtls_rejects_client_without_certificate() {
         let _ = master.send_interrogation(1).await;
     }
     let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
-    while slave.client_connection_count().await != 0
-        && tokio::time::Instant::now() < deadline
-    {
+    while slave.client_connection_count().await != 0 && tokio::time::Instant::now() < deadline {
         sleep(Duration::from_millis(25)).await;
     }
 
@@ -420,8 +464,14 @@ async fn run_protocol_checks(slave: &SlaveServer, master: &MasterConnection) {
     {
         let data = master.received_data.read().await;
         let map = data.ca_map(1).expect("CA=1 map should exist after GI");
-        assert!(map.get(100, AsduTypeId::MSpNa1).is_some(), "IOA=100 (SP) should exist after GI");
-        assert!(map.get(200, AsduTypeId::MMeNc1).is_some(), "IOA=200 (Float) should exist after GI");
+        assert!(
+            map.get(100, AsduTypeId::MSpNa1).is_some(),
+            "IOA=100 (SP) should exist after GI"
+        );
+        assert!(
+            map.get(200, AsduTypeId::MMeNc1).is_some(),
+            "IOA=200 (Float) should exist after GI"
+        );
     }
 
     // --- 2. Spontaneous (Change-of-State) ---
@@ -431,34 +481,57 @@ async fn run_protocol_checks(slave: &SlaveServer, master: &MasterConnection) {
         let point = st.data_points.get_mut(100, AsduTypeId::MSpNa1).unwrap();
         point.value = DataPointValue::SinglePoint { value: true };
     }
-    slave.queue_spontaneous(1, &[(100, AsduTypeId::MSpNa1)]).await;
+    slave
+        .queue_spontaneous(1, &[(100, AsduTypeId::MSpNa1)])
+        .await;
     sleep(Duration::from_millis(1000)).await;
 
     {
         let data = master.received_data.read().await;
-        let map = data.ca_map(1).expect("CA=1 map should exist after spontaneous");
+        let map = data
+            .ca_map(1)
+            .expect("CA=1 map should exist after spontaneous");
         let point = map.get(100, AsduTypeId::MSpNa1).unwrap();
-        assert_eq!(point.value, DataPointValue::SinglePoint { value: true },
-            "Master should receive spontaneous update: SP=true");
+        assert_eq!(
+            point.value,
+            DataPointValue::SinglePoint { value: true },
+            "Master should receive spontaneous update: SP=true"
+        );
     }
 
     // --- 3. Control Command (single point) — QU=0, COT=6 (activation) ---
-    master.send_single_command(100, false, false, 1, 0, 6).await.unwrap();
+    master
+        .send_single_command(100, false, false, 1, 0, 6)
+        .await
+        .unwrap();
     sleep(Duration::from_millis(1000)).await;
 
     {
         let stations = slave.stations.read().await;
-        let point = stations.get(&1).unwrap().data_points.get(100, AsduTypeId::MSpNa1).unwrap();
-        assert_eq!(point.value, DataPointValue::SinglePoint { value: false },
-            "Slave data point should be updated by control command");
+        let point = stations
+            .get(&1)
+            .unwrap()
+            .data_points
+            .get(100, AsduTypeId::MSpNa1)
+            .unwrap();
+        assert_eq!(
+            point.value,
+            DataPointValue::SinglePoint { value: false },
+            "Slave data point should be updated by control command"
+        );
     }
 
     {
         let data = master.received_data.read().await;
-        let map = data.ca_map(1).expect("CA=1 map should exist after writeback");
+        let map = data
+            .ca_map(1)
+            .expect("CA=1 map should exist after writeback");
         let point = map.get(100, AsduTypeId::MSpNa1).unwrap();
-        assert_eq!(point.value, DataPointValue::SinglePoint { value: false },
-            "Master should see control writeback via COT=3");
+        assert_eq!(
+            point.value,
+            DataPointValue::SinglePoint { value: false },
+            "Master should see control writeback via COT=3"
+        );
     }
 }
 
@@ -467,7 +540,9 @@ async fn run_protocol_checks(slave: &SlaveServer, master: &MasterConnection) {
 // =========================================================================
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn test_tls_full_protocol() {
-    if !check_tools_available() { return; }
+    if !check_tools_available() {
+        return;
+    }
 
     let port = free_port();
     let certs = cert_gen::generate();
@@ -495,14 +570,17 @@ async fn test_tls_full_protocol() {
         })
         .await;
     let mut station = Station::new(1, "TLS Protocol Test");
-    station.batch_add_points(100, 1, AsduTypeId::MSpNa1, "SP").unwrap();
-    station.batch_add_points(200, 1, AsduTypeId::MMeNc1, "FL").unwrap();
+    station
+        .batch_add_points(100, 1, AsduTypeId::MSpNa1, "SP")
+        .unwrap();
+    station
+        .batch_add_points(200, 1, AsduTypeId::MMeNc1, "FL")
+        .unwrap();
     slave.add_station(station).await.unwrap();
     slave.start().await.unwrap();
     sleep(Duration::from_millis(300)).await;
 
-    let mut cap = capture::start("tls_full_protocol", port)
-        .expect("failed to start capture");
+    let mut cap = capture::start("tls_full_protocol", port).expect("failed to start capture");
     sleep(Duration::from_millis(500)).await;
 
     let config = MasterConfig {
@@ -542,7 +620,9 @@ async fn test_tls_full_protocol() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn test_tls_mtls_full_protocol() {
     let _identity_guard = MTLS_CLIENT_IDENTITY_LOCK.lock().await;
-    if !check_tools_available() { return; }
+    if !check_tools_available() {
+        return;
+    }
 
     let port = free_port();
     let certs = cert_gen::generate();
@@ -570,14 +650,17 @@ async fn test_tls_mtls_full_protocol() {
         })
         .await;
     let mut station = Station::new(1, "mTLS Protocol Test");
-    station.batch_add_points(100, 1, AsduTypeId::MSpNa1, "SP").unwrap();
-    station.batch_add_points(200, 1, AsduTypeId::MMeNc1, "FL").unwrap();
+    station
+        .batch_add_points(100, 1, AsduTypeId::MSpNa1, "SP")
+        .unwrap();
+    station
+        .batch_add_points(200, 1, AsduTypeId::MMeNc1, "FL")
+        .unwrap();
     slave.add_station(station).await.unwrap();
     slave.start().await.unwrap();
     sleep(Duration::from_millis(300)).await;
 
-    let mut cap = capture::start("tls_mtls_full_protocol", port)
-        .expect("failed to start capture");
+    let mut cap = capture::start("tls_mtls_full_protocol", port).expect("failed to start capture");
     sleep(Duration::from_millis(500)).await;
 
     let config = MasterConfig {

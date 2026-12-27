@@ -22,7 +22,11 @@ pub enum DataPointValue {
     /// Short floating point (IEEE 754)
     ShortFloat { value: f32 },
     /// Integrated total (counter)
-    IntegratedTotal { value: i32, carry: bool, sequence: u8 },
+    IntegratedTotal {
+        value: i32,
+        carry: bool,
+        sequence: u8,
+    },
 }
 
 impl DataPointValue {
@@ -30,14 +34,33 @@ impl DataPointValue {
     /// 控制方向分类复用对应值域:控制点的 value 记录「最近一次收到的命令值」。
     pub fn default_for(asdu_type: AsduTypeId) -> Self {
         match asdu_type.category() {
-            DataCategory::SinglePoint | DataCategory::SingleCommand => Self::SinglePoint { value: false },
-            DataCategory::DoublePoint | DataCategory::DoubleCommand => Self::DoublePoint { value: 1 }, // OFF
-            DataCategory::StepPosition | DataCategory::StepCommand => Self::StepPosition { value: 0, transient: false },
-            DataCategory::Bitstring | DataCategory::BitstringCommand => Self::Bitstring { value: 0 },
-            DataCategory::NormalizedMeasured | DataCategory::NormalizedSetpoint => Self::Normalized { value: 0.0 },
-            DataCategory::ScaledMeasured | DataCategory::ScaledSetpoint => Self::Scaled { value: 0 },
-            DataCategory::FloatMeasured | DataCategory::FloatSetpoint => Self::ShortFloat { value: 0.0 },
-            DataCategory::IntegratedTotals => Self::IntegratedTotal { value: 0, carry: false, sequence: 0 },
+            DataCategory::SinglePoint | DataCategory::SingleCommand => {
+                Self::SinglePoint { value: false }
+            }
+            DataCategory::DoublePoint | DataCategory::DoubleCommand => {
+                Self::DoublePoint { value: 1 }
+            } // OFF
+            DataCategory::StepPosition | DataCategory::StepCommand => Self::StepPosition {
+                value: 0,
+                transient: false,
+            },
+            DataCategory::Bitstring | DataCategory::BitstringCommand => {
+                Self::Bitstring { value: 0 }
+            }
+            DataCategory::NormalizedMeasured | DataCategory::NormalizedSetpoint => {
+                Self::Normalized { value: 0.0 }
+            }
+            DataCategory::ScaledMeasured | DataCategory::ScaledSetpoint => {
+                Self::Scaled { value: 0 }
+            }
+            DataCategory::FloatMeasured | DataCategory::FloatSetpoint => {
+                Self::ShortFloat { value: 0.0 }
+            }
+            DataCategory::IntegratedTotals => Self::IntegratedTotal {
+                value: 0,
+                carry: false,
+                sequence: 0,
+            },
             DataCategory::System => Self::SinglePoint { value: false },
         }
     }
@@ -45,7 +68,13 @@ impl DataPointValue {
     /// Format value as display string.
     pub fn display(&self) -> String {
         match self {
-            Self::SinglePoint { value } => if *value { "ON".to_string() } else { "OFF".to_string() },
+            Self::SinglePoint { value } => {
+                if *value {
+                    "ON".to_string()
+                } else {
+                    "OFF".to_string()
+                }
+            }
             Self::DoublePoint { value } => match value {
                 // Keep the wire-level DPI language-neutral. Frontends
                 // localize 0/3 as Intermediate/Indeterminate.
@@ -56,16 +85,28 @@ impl DataPointValue {
                 _ => format!("{}", value),
             },
             Self::StepPosition { value, transient } => {
-                if *transient { format!("{} (T)", value) } else { format!("{}", value) }
+                if *transient {
+                    format!("{} (T)", value)
+                } else {
+                    format!("{}", value)
+                }
             }
             Self::Bitstring { value } => format!("0x{:08X}", value),
             Self::Normalized { value } => format!("{:.4}", value),
             Self::Scaled { value } => format!("{}", value),
             Self::ShortFloat { value } => format!("{:.6}", value),
-            Self::IntegratedTotal { value, carry, sequence } => {
+            Self::IntegratedTotal {
+                value,
+                carry,
+                sequence,
+            } => {
                 let mut s = format!("{}", value);
-                if *carry { s.push_str(" [C]"); }
-                if *sequence > 0 { s.push_str(&format!(" S{}", sequence)); }
+                if *carry {
+                    s.push_str(" [C]");
+                }
+                if *sequence > 0 {
+                    s.push_str(&format!(" S{}", sequence));
+                }
                 s
             }
         }
@@ -195,7 +236,11 @@ impl DataPointMap {
 
     /// Find a point (mutable) at the given IOA whose category matches.
     /// Prefers the untimestamped variant (NA) — see `get_by_category`.
-    pub fn get_mut_by_category(&mut self, ioa: u32, category: DataCategory) -> Option<&mut DataPoint> {
+    pub fn get_mut_by_category(
+        &mut self,
+        ioa: u32,
+        category: DataCategory,
+    ) -> Option<&mut DataPoint> {
         let preferred = preferred_na_for(category);
         if let Some(t) = preferred {
             if self.points.contains_key(&(ioa, t)) {
@@ -271,7 +316,9 @@ impl DataPointMap {
 
     /// Get points changed since the given sequence number, sorted by IOA.
     pub fn changed_since(&self, seq: u64) -> Vec<&DataPoint> {
-        let mut pts: Vec<&DataPoint> = self.points.values()
+        let mut pts: Vec<&DataPoint> = self
+            .points
+            .values()
             .filter(|p| p.update_seq > seq)
             .collect();
         pts.sort_by_key(|p| p.ioa);
@@ -280,7 +327,9 @@ impl DataPointMap {
 
     /// Get all points for a given data category, sorted by IOA.
     pub fn by_category(&self, category: DataCategory) -> Vec<&DataPoint> {
-        let mut pts: Vec<&DataPoint> = self.points.values()
+        let mut pts: Vec<&DataPoint> = self
+            .points
+            .values()
             .filter(|p| p.asdu_type.category() == category)
             .collect();
         pts.sort_by_key(|p| p.ioa);
@@ -327,17 +376,29 @@ mod tests {
     fn test_data_point_creation() {
         let dp = DataPoint::new(100, AsduTypeId::MSpNa1);
         assert_eq!(dp.ioa, 100);
-        assert!(matches!(dp.value, DataPointValue::SinglePoint { value: false }));
+        assert!(matches!(
+            dp.value,
+            DataPointValue::SinglePoint { value: false }
+        ));
         assert!(!dp.quality.iv);
     }
 
     #[test]
     fn test_data_point_value_display() {
         assert_eq!(DataPointValue::SinglePoint { value: true }.display(), "ON");
-        assert_eq!(DataPointValue::SinglePoint { value: false }.display(), "OFF");
+        assert_eq!(
+            DataPointValue::SinglePoint { value: false }.display(),
+            "OFF"
+        );
         assert_eq!(DataPointValue::DoublePoint { value: 2 }.display(), "ON");
-        assert_eq!(DataPointValue::ShortFloat { value: 25.125 }.display(), "25.125000");
-        assert_eq!(DataPointValue::Bitstring { value: 0xFF00 }.display(), "0x0000FF00");
+        assert_eq!(
+            DataPointValue::ShortFloat { value: 25.125 }.display(),
+            "25.125000"
+        );
+        assert_eq!(
+            DataPointValue::Bitstring { value: 0xFF00 }.display(),
+            "0x0000FF00"
+        );
     }
 
     #[test]
@@ -370,20 +431,38 @@ mod tests {
         use crate::slave::Station;
         let mut st = Station::new(1, "");
         st.add_point(InformationObjectDef {
-            ioa: 10, asdu_type: AsduTypeId::MSpNa1,
-            category: DataCategory::SinglePoint, name: String::new(), comment: String::new(), mapping: None,
-            command_qualifier: None, select_before_operate: None
-        }).unwrap();
+            ioa: 10,
+            asdu_type: AsduTypeId::MSpNa1,
+            category: DataCategory::SinglePoint,
+            name: String::new(),
+            comment: String::new(),
+            mapping: None,
+            command_qualifier: None,
+            select_before_operate: None,
+        })
+        .unwrap();
         st.add_point(InformationObjectDef {
-            ioa: 11, asdu_type: AsduTypeId::MSpNa1,
-            category: DataCategory::SinglePoint, name: String::new(), comment: String::new(), mapping: None,
-            command_qualifier: None, select_before_operate: None
-        }).unwrap();
+            ioa: 11,
+            asdu_type: AsduTypeId::MSpNa1,
+            category: DataCategory::SinglePoint,
+            name: String::new(),
+            comment: String::new(),
+            mapping: None,
+            command_qualifier: None,
+            select_before_operate: None,
+        })
+        .unwrap();
         st.add_point(InformationObjectDef {
-            ioa: 12, asdu_type: AsduTypeId::MMeNc1,
-            category: DataCategory::FloatMeasured, name: String::new(), comment: String::new(), mapping: None,
-            command_qualifier: None, select_before_operate: None
-        }).unwrap();
+            ioa: 12,
+            asdu_type: AsduTypeId::MMeNc1,
+            category: DataCategory::FloatMeasured,
+            name: String::new(),
+            comment: String::new(),
+            mapping: None,
+            command_qualifier: None,
+            select_before_operate: None,
+        })
+        .unwrap();
         assert_eq!(st.data_points.len(), 3);
 
         // 删除 10 + 12, 外加一个不存在的 (99) -> 跳过, 仅删 2 个

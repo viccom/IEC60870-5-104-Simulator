@@ -32,8 +32,7 @@ pub fn sanitize_fs_path(raw: &str) -> &str {
 /// - 其它(EC/加密/未知): 返回明确错误
 pub fn load_key_as_pkcs8_pem(path: &str) -> Result<Vec<u8>, String> {
     let path = sanitize_fs_path(path);
-    let pem = std::fs::read_to_string(path)
-        .map_err(|e| format!("读取密钥失败 {}: {}", path, e))?;
+    let pem = std::fs::read_to_string(path).map_err(|e| format!("读取密钥失败 {}: {}", path, e))?;
 
     if pem.contains("-----BEGIN PRIVATE KEY-----") {
         return Ok(pem.into_bytes());
@@ -49,7 +48,10 @@ pub fn load_key_as_pkcs8_pem(path: &str) -> Result<Vec<u8>, String> {
     }
 
     if pem.contains("-----BEGIN ENCRYPTED PRIVATE KEY-----") {
-        return Err(format!("不支持加密的私钥 {}: 请先解密为明文 PKCS#8/PKCS#1 PEM", path));
+        return Err(format!(
+            "不支持加密的私钥 {}: 请先解密为明文 PKCS#8/PKCS#1 PEM",
+            path
+        ));
     }
 
     if pem.contains("-----BEGIN EC PRIVATE KEY-----") {
@@ -59,7 +61,10 @@ pub fn load_key_as_pkcs8_pem(path: &str) -> Result<Vec<u8>, String> {
         ));
     }
 
-    Err(format!("无法识别的私钥格式 {}: 仅支持 PKCS#1 / PKCS#8 PEM", path))
+    Err(format!(
+        "无法识别的私钥格式 {}: 仅支持 PKCS#1 / PKCS#8 PEM",
+        path
+    ))
 }
 
 #[cfg(test)]
@@ -137,7 +142,10 @@ mod tests {
 
     #[test]
     fn sanitize_strips_double_quotes() {
-        assert_eq!(sanitize_fs_path("\"C:\\certs\\ca.crt\""), "C:\\certs\\ca.crt");
+        assert_eq!(
+            sanitize_fs_path("\"C:\\certs\\ca.crt\""),
+            "C:\\certs\\ca.crt"
+        );
     }
 
     #[test]
@@ -149,13 +157,19 @@ mod tests {
     fn sanitize_trims_whitespace_and_newline() {
         assert_eq!(sanitize_fs_path("  /etc/ssl/ca.pem\r\n"), "/etc/ssl/ca.pem");
         // 引号外侧 + 内侧的空白都应被清掉
-        assert_eq!(sanitize_fs_path(" \" /etc/ssl/ca.pem \" "), "/etc/ssl/ca.pem");
+        assert_eq!(
+            sanitize_fs_path(" \" /etc/ssl/ca.pem \" "),
+            "/etc/ssl/ca.pem"
+        );
     }
 
     #[test]
     fn sanitize_preserves_internal_spaces() {
         // 路径内部空格(加引号的本意)必须保留
-        assert_eq!(sanitize_fs_path("\"C:\\my certs\\ca.crt\""), "C:\\my certs\\ca.crt");
+        assert_eq!(
+            sanitize_fs_path("\"C:\\my certs\\ca.crt\""),
+            "C:\\my certs\\ca.crt"
+        );
     }
 
     #[test]

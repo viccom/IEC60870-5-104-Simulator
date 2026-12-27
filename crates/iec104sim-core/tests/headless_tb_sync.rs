@@ -29,8 +29,10 @@ async fn add_explicit_point(pair: &Pair, ioa: u32, asdu: AsduTypeId, cat: DataCa
         asdu_type: asdu,
         category: cat,
         name: String::new(),
-        comment: String::new(), mapping: None,
-        command_qualifier: None, select_before_operate: None
+        comment: String::new(),
+        mapping: None,
+        command_qualifier: None,
+        select_before_operate: None,
     })
     .unwrap();
 }
@@ -55,17 +57,40 @@ async fn mutate_and_queue(pair: &Pair, changes: &[(u32, AsduTypeId, DataPointVal
 #[tokio::test]
 async fn per_category_gating_and_it_excluded() {
     let ops = RemoteOperationConfig {
-        sync_tb_by_category: SyncTbByCategory { sp: true, ..Default::default() },
+        sync_tb_by_category: SyncTbByCategory {
+            sp: true,
+            ..Default::default()
+        },
         ..Default::default()
     };
     let pair = Pair::spawn_with(ops, 1).await;
     gi_then_clear(&pair).await;
 
-    mutate_and_queue(&pair, &[
-        (1, AsduTypeId::MSpNa1, DataPointValue::SinglePoint { value: true }),
-        (1, AsduTypeId::MDpNa1, DataPointValue::DoublePoint { value: 2 }),
-        (1, AsduTypeId::MItNa1, DataPointValue::IntegratedTotal { value: 100, carry: false, sequence: 0 }),
-    ]).await;
+    mutate_and_queue(
+        &pair,
+        &[
+            (
+                1,
+                AsduTypeId::MSpNa1,
+                DataPointValue::SinglePoint { value: true },
+            ),
+            (
+                1,
+                AsduTypeId::MDpNa1,
+                DataPointValue::DoublePoint { value: 2 },
+            ),
+            (
+                1,
+                AsduTypeId::MItNa1,
+                DataPointValue::IntegratedTotal {
+                    value: 100,
+                    carry: false,
+                    sequence: 0,
+                },
+            ),
+        ],
+    )
+    .await;
 
     let sp_tb = count_iframes(&pair.log, Direction::Rx, "M_SP_TB_1").await;
     let dp_tb = count_iframes(&pair.log, Direction::Rx, "M_DP_TB_1").await;
@@ -81,7 +106,10 @@ async fn per_category_gating_and_it_excluded() {
 #[tokio::test]
 async fn r1_explicit_tb_suppresses_spontaneous_derive() {
     let ops = RemoteOperationConfig {
-        sync_tb_by_category: SyncTbByCategory { sp: true, ..Default::default() },
+        sync_tb_by_category: SyncTbByCategory {
+            sp: true,
+            ..Default::default()
+        },
         ..Default::default()
     };
     let pair = Pair::spawn_with(ops, 1).await;
@@ -89,9 +117,15 @@ async fn r1_explicit_tb_suppresses_spontaneous_derive() {
     gi_then_clear(&pair).await;
 
     // 只把 NA 标记变位上送(显式 TB 未变,不会自发)。
-    mutate_and_queue(&pair, &[
-        (1, AsduTypeId::MSpNa1, DataPointValue::SinglePoint { value: true }),
-    ]).await;
+    mutate_and_queue(
+        &pair,
+        &[(
+            1,
+            AsduTypeId::MSpNa1,
+            DataPointValue::SinglePoint { value: true },
+        )],
+    )
+    .await;
 
     let sp_tb = count_iframes(&pair.log, Direction::Rx, "M_SP_TB_1").await;
     assert_eq!(sp_tb, 0, "IOA=1 已有显式 TB,NA 变位 MUST 不派生 TB(R1)");
@@ -102,7 +136,10 @@ async fn r1_explicit_tb_suppresses_spontaneous_derive() {
 /// 5.4:gi_include_timestamped + 显式 TB → 总召唤对同一 IOA 只发一份 TB(R1,GI 路径)。
 #[tokio::test]
 async fn r1_explicit_tb_no_double_on_gi() {
-    let ops = RemoteOperationConfig { gi_include_timestamped: true, ..Default::default() };
+    let ops = RemoteOperationConfig {
+        gi_include_timestamped: true,
+        ..Default::default()
+    };
     let pair = Pair::spawn_with(ops, 1).await;
     add_explicit_point(&pair, 1, AsduTypeId::MSpTb1, DataCategory::SinglePoint).await;
 
@@ -111,7 +148,11 @@ async fn r1_explicit_tb_no_double_on_gi() {
 
     // 显式 TB 发一份;NA 的派生被 R1 跳过 → 恰好 1 份,而非 2 份。
     let sp_tb = count_iframes(&pair.log, Direction::Rx, "M_SP_TB_1").await;
-    assert_eq!(sp_tb, 1, "GI: 显式 TB 存在时同一 IOA 应只有 1 份 TB(R1 防重复), got {}", sp_tb);
+    assert_eq!(
+        sp_tb, 1,
+        "GI: 显式 TB 存在时同一 IOA 应只有 1 份 TB(R1 防重复), got {}",
+        sp_tb
+    );
 
     pair.shutdown().await;
 }

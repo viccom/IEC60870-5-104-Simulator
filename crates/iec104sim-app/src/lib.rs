@@ -1,10 +1,10 @@
 mod commands;
-mod point_event_json;
 mod point_csv;
-mod state;
+mod point_event_json;
 #[cfg(any(windows, test))]
 #[path = "../../shared/portable_update.rs"]
 mod portable_update;
+mod state;
 #[path = "../../shared/tls_file_dialog.rs"]
 mod tls_file_dialog;
 pub mod update;
@@ -107,8 +107,7 @@ pub fn run() {
             }
             let app_handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                if let Err(error) =
-                    commands::restore_persisted_workspace(app_handle.clone()).await
+                if let Err(error) = commands::restore_persisted_workspace(app_handle.clone()).await
                 {
                     log::warn!("failed to restore persisted slave workspace: {error}");
                 }

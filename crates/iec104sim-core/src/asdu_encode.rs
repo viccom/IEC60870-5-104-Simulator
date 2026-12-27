@@ -71,7 +71,7 @@ mod tests {
         assert_eq!(bytes[1], (ms >> 8) as u8);
         assert_eq!(bytes[2], 4); // minute, IV=0
         assert_eq!(bytes[3], 3); // hour, SU=0
-        // 2026-01-02 是周五,ISO 周一=1..周五=5; day=2
+                                 // 2026-01-02 是周五,ISO 周一=1..周五=5; day=2
         assert_eq!(bytes[4], (5 << 5) | 2);
         assert_eq!(bytes[5], 1); // month
         assert_eq!(bytes[6], 26); // year offset

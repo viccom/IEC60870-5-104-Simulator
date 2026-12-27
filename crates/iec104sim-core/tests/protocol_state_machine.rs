@@ -36,7 +36,9 @@ async fn master_sends_testfr_act_after_t3_idle() {
     thread::spawn(move || {
         let listener = TcpListener::bind(("127.0.0.1", port)).unwrap();
         let (mut stream, _) = listener.accept().unwrap();
-        stream.set_read_timeout(Some(Duration::from_millis(100))).ok();
+        stream
+            .set_read_timeout(Some(Duration::from_millis(100)))
+            .ok();
 
         let mut buf = [0u8; 256];
         let mut pending = Vec::<u8>::new();
@@ -112,7 +114,9 @@ async fn master_keeps_link_alive_when_peer_sends_frames_without_advancing_rsn() 
     thread::spawn(move || {
         let listener = TcpListener::bind(("127.0.0.1", port)).unwrap();
         let (mut stream, _) = listener.accept().unwrap();
-        stream.set_read_timeout(Some(Duration::from_millis(50))).ok();
+        stream
+            .set_read_timeout(Some(Duration::from_millis(50)))
+            .ok();
         let mut buf = [0u8; 256];
         let mut ssn: u16 = 0;
         let mut sent_startdt_con = false;
@@ -135,12 +139,22 @@ async fn master_keeps_link_alive_when_peer_sends_frames_without_advancing_rsn() 
             // increments, RSN stays at 0 (the bug we want to tolerate).
             let ssn_bytes = (ssn << 1).to_le_bytes();
             let frame = [
-                0x68, 0x0E,
-                ssn_bytes[0], ssn_bytes[1], 0x00, 0x00, // SSN, RSN=0
-                0x01, 0x01, 0x03, 0x00,                  // type=1, vsq=1, COT=3
-                0x01, 0x00,                              // CA=1
-                0x01, 0x00, 0x00,                        // IOA=1
-                0x00,                                    // SIQ off
+                0x68,
+                0x0E,
+                ssn_bytes[0],
+                ssn_bytes[1],
+                0x00,
+                0x00, // SSN, RSN=0
+                0x01,
+                0x01,
+                0x03,
+                0x00, // type=1, vsq=1, COT=3
+                0x01,
+                0x00, // CA=1
+                0x01,
+                0x00,
+                0x00, // IOA=1
+                0x00, // SIQ off
             ];
             let _ = stream.write_all(&frame);
             ssn = (ssn + 1) & 0x7FFF;
@@ -154,7 +168,7 @@ async fn master_keeps_link_alive_when_peer_sends_frames_without_advancing_rsn() 
         target_address: "127.0.0.1".to_string(),
         port,
         common_address: 1,
-        t1: 1,  // tight t1 — strict spec would drop after 1s
+        t1: 1, // tight t1 — strict spec would drop after 1s
         t2: 1,
         t3: 30,
         ..Default::default()
@@ -196,7 +210,9 @@ async fn master_drops_connection_when_peer_goes_completely_silent() {
     thread::spawn(move || {
         let listener = TcpListener::bind(("127.0.0.1", port)).unwrap();
         let (mut stream, _) = listener.accept().unwrap();
-        stream.set_read_timeout(Some(Duration::from_millis(200))).ok();
+        stream
+            .set_read_timeout(Some(Duration::from_millis(200)))
+            .ok();
         let mut buf = [0u8; 256];
         let mut sent_startdt_con = false;
         loop {
@@ -245,7 +261,10 @@ async fn master_drops_connection_when_peer_goes_completely_silent() {
         }
         let _ = tokio::time::timeout(Duration::from_millis(150), state_rx.changed()).await;
     }
-    assert!(hit_error, "master should have closed after t3+t1 of total silence");
+    assert!(
+        hit_error,
+        "master should have closed after t3+t1 of total silence"
+    );
 
     let _ = close_tx.send(());
     let _ = master.disconnect().await;

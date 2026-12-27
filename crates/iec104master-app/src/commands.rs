@@ -1,4 +1,6 @@
-use crate::state::{AppState, ConnectionInfo, IncrementalDataResponse, MasterConnectionState, ReceivedDataPointInfo};
+use crate::state::{
+    AppState, ConnectionInfo, IncrementalDataResponse, MasterConnectionState, ReceivedDataPointInfo,
+};
 use iec104sim_core::config::{MasterConfigFile, MasterSnapshotPoint};
 use iec104sim_core::log_collector::LogCollector;
 use iec104sim_core::log_entry::LogEntry;
@@ -546,10 +548,7 @@ pub async fn create_connection(
 // therefore do not need to emit manually.
 
 #[tauri::command]
-pub async fn connect_master(
-    state: State<'_, AppState>,
-    id: String,
-) -> Result<(), String> {
+pub async fn connect_master(state: State<'_, AppState>, id: String) -> Result<(), String> {
     let mut connections = state.connections.write().await;
     let conn = connections
         .get_mut(&id)
@@ -561,10 +560,7 @@ pub async fn connect_master(
 }
 
 #[tauri::command]
-pub async fn disconnect_master(
-    state: State<'_, AppState>,
-    id: String,
-) -> Result<(), String> {
+pub async fn disconnect_master(state: State<'_, AppState>, id: String) -> Result<(), String> {
     let mut connections = state.connections.write().await;
     let conn = connections
         .get_mut(&id)
@@ -602,9 +598,7 @@ pub async fn delete_connection(
 }
 
 #[tauri::command]
-pub async fn list_connections(
-    state: State<'_, AppState>,
-) -> Result<Vec<ConnectionInfo>, String> {
+pub async fn list_connections(state: State<'_, AppState>) -> Result<Vec<ConnectionInfo>, String> {
     state.wait_workspace_ready().await;
     let connections = state.connections.read().await;
     let mut result = Vec::new();
@@ -901,7 +895,11 @@ pub async fn send_control_command(
 
     eprintln!(
         "[send_control_command] enter type={} ioa={} ca={} mode={:?} | connections_read_lock={}ms",
-        request.command_type, ioa, ca, mode, t_lock.as_millis()
+        request.command_type,
+        ioa,
+        ca,
+        mode,
+        t_lock.as_millis()
     );
 
     // 仅执行 / 仅选择: 发一条命令并立即返回(不阻塞等待 ACT_CON)。
@@ -912,45 +910,68 @@ pub async fn send_control_command(
         match request.command_type.as_str() {
             "single" => {
                 let value = parse_bool(&request.value)?;
-                conn.connection.send_single_command(ioa, value, sel, ca, qu, cot).await
+                conn.connection
+                    .send_single_command(ioa, value, sel, ca, qu, cot)
+                    .await
                     .map_err(|e| format!("failed to send command: {}", e))?;
             }
             "double" => {
                 let value = request.value.parse::<u8>().map_err(|e| format!("{}", e))?;
-                conn.connection.send_double_command(ioa, value, sel, ca, qu, cot).await
+                conn.connection
+                    .send_double_command(ioa, value, sel, ca, qu, cot)
+                    .await
                     .map_err(|e| format!("failed to send command: {}", e))?;
             }
             "step" => {
                 let value = request.value.parse::<u8>().map_err(|e| format!("{}", e))?;
-                conn.connection.send_step_command(ioa, value, sel, ca, qu, cot).await
+                conn.connection
+                    .send_step_command(ioa, value, sel, ca, qu, cot)
+                    .await
                     .map_err(|e| format!("failed to send command: {}", e))?;
             }
             "setpoint_normalized" => {
                 // NVA 直传:value 为原始 16 位 NVA 整数;sel 透传 S/E 位(支持仅选择)。
                 let value = request.value.parse::<i16>().map_err(|e| format!("{}", e))?;
-                conn.connection.send_setpoint_normalized(ioa, value, sel, ca, qu, cot).await
+                conn.connection
+                    .send_setpoint_normalized(ioa, value, sel, ca, qu, cot)
+                    .await
                     .map_err(|e| format!("failed to send command: {}", e))?;
             }
             "setpoint_scaled" => {
                 let value = request.value.parse::<i16>().map_err(|e| format!("{}", e))?;
-                conn.connection.send_setpoint_scaled(ioa, value, sel, ca, qu, cot).await
+                conn.connection
+                    .send_setpoint_scaled(ioa, value, sel, ca, qu, cot)
+                    .await
                     .map_err(|e| format!("failed to send command: {}", e))?;
             }
             "setpoint_float" => {
                 let value = request.value.parse::<f32>().map_err(|e| format!("{}", e))?;
                 let t_send = std::time::Instant::now();
-                conn.connection.send_setpoint_float(ioa, value, sel, ca, qu, cot).await
+                conn.connection
+                    .send_setpoint_float(ioa, value, sel, ca, qu, cot)
+                    .await
                     .map_err(|e| format!("failed to send command: {}", e))?;
-                eprintln!("[send_control_command] setpoint_float send_frame={}ms", t_send.elapsed().as_millis());
+                eprintln!(
+                    "[send_control_command] setpoint_float send_frame={}ms",
+                    t_send.elapsed().as_millis()
+                );
             }
             "bitstring" => {
                 if sel {
-                    return Err("位串命令 (C_BO_NA_1) 无 S/E 位,不支持「仅选择」,请改用「仅执行」".to_string());
+                    return Err(
+                        "位串命令 (C_BO_NA_1) 无 S/E 位,不支持「仅选择」,请改用「仅执行」"
+                            .to_string(),
+                    );
                 }
-                let value = request.bitstring
+                let value = request
+                    .bitstring
                     .or_else(|| parse_u32_value(&request.value))
-                    .ok_or_else(|| "bitstring 命令需要提供 32 位数值 (bitstring 字段或 value)".to_string())?;
-                conn.connection.send_bitstring_command(ioa, value, ca, cot).await
+                    .ok_or_else(|| {
+                        "bitstring 命令需要提供 32 位数值 (bitstring 字段或 value)".to_string()
+                    })?;
+                conn.connection
+                    .send_bitstring_command(ioa, value, ca, cot)
+                    .await
                     .map_err(|e| format!("failed to send command: {}", e))?;
             }
             _ => return Err(format!("unknown command type: {}", request.command_type)),
@@ -977,11 +998,18 @@ pub async fn send_control_command(
                 kind: "single_command".to_string(),
                 payload: serde_json::json!({ "ioa": ioa, "val": value, "qu": qu, "cot": cot }),
             };
-            conn.connection.send_control_with_sbo_event(
-                select_frame, execute_frame, ioa,
-                &format!("单点命令 IOA={} val={} QU={} COT={}", ioa, value, qu, cot),
-                FrameLabel::SingleCommand, ca, Some(event),
-            ).await.map_err(|e| format!("{}", e))
+            conn.connection
+                .send_control_with_sbo_event(
+                    select_frame,
+                    execute_frame,
+                    ioa,
+                    &format!("单点命令 IOA={} val={} QU={} COT={}", ioa, value, qu, cot),
+                    FrameLabel::SingleCommand,
+                    ca,
+                    Some(event),
+                )
+                .await
+                .map_err(|e| format!("{}", e))
         }
         "double" => {
             let value = request.value.parse::<u8>().map_err(|e| format!("{}", e))?;
@@ -991,11 +1019,18 @@ pub async fn send_control_command(
                 kind: "double_command".to_string(),
                 payload: serde_json::json!({ "ioa": ioa, "val": value, "qu": qu, "cot": cot }),
             };
-            conn.connection.send_control_with_sbo_event(
-                select_frame, execute_frame, ioa,
-                &format!("双点命令 IOA={} val={} QU={} COT={}", ioa, value, qu, cot),
-                FrameLabel::DoubleCommand, ca, Some(event),
-            ).await.map_err(|e| format!("{}", e))
+            conn.connection
+                .send_control_with_sbo_event(
+                    select_frame,
+                    execute_frame,
+                    ioa,
+                    &format!("双点命令 IOA={} val={} QU={} COT={}", ioa, value, qu, cot),
+                    FrameLabel::DoubleCommand,
+                    ca,
+                    Some(event),
+                )
+                .await
+                .map_err(|e| format!("{}", e))
         }
         "step" => {
             let value = request.value.parse::<u8>().map_err(|e| format!("{}", e))?;
@@ -1005,11 +1040,18 @@ pub async fn send_control_command(
                 kind: "step_command".to_string(),
                 payload: serde_json::json!({ "ioa": ioa, "val": value, "qu": qu, "cot": cot }),
             };
-            conn.connection.send_control_with_sbo_event(
-                select_frame, execute_frame, ioa,
-                &format!("步调节命令 IOA={} val={} QU={} COT={}", ioa, value, qu, cot),
-                FrameLabel::StepCommand, ca, Some(event),
-            ).await.map_err(|e| format!("{}", e))
+            conn.connection
+                .send_control_with_sbo_event(
+                    select_frame,
+                    execute_frame,
+                    ioa,
+                    &format!("步调节命令 IOA={} val={} QU={} COT={}", ioa, value, qu, cot),
+                    FrameLabel::StepCommand,
+                    ca,
+                    Some(event),
+                )
+                .await
+                .map_err(|e| format!("{}", e))
         }
         "setpoint_normalized" => {
             let value = request.value.parse::<i16>().map_err(|e| format!("{}", e))?;
@@ -1019,25 +1061,46 @@ pub async fn send_control_command(
                 kind: "setpoint_normalized".to_string(),
                 payload: serde_json::json!({ "ioa": ioa, "val": value, "ql": qu, "cot": cot }),
             };
-            conn.connection.send_control_with_sbo_event(
-                select_frame, execute_frame, ioa,
-                &format!("归一化设定值 IOA={} val={} QL={} COT={}", ioa, value, qu, cot),
-                FrameLabel::SetpointNormalized, ca, Some(event),
-            ).await.map_err(|e| format!("{}", e))
+            conn.connection
+                .send_control_with_sbo_event(
+                    select_frame,
+                    execute_frame,
+                    ioa,
+                    &format!(
+                        "归一化设定值 IOA={} val={} QL={} COT={}",
+                        ioa, value, qu, cot
+                    ),
+                    FrameLabel::SetpointNormalized,
+                    ca,
+                    Some(event),
+                )
+                .await
+                .map_err(|e| format!("{}", e))
         }
         "setpoint_scaled" => {
             let value = request.value.parse::<i16>().map_err(|e| format!("{}", e))?;
             let select_frame = build_control_frames_setpoint_scaled(ca, ioa, value, true, qu, cot);
-            let execute_frame = build_control_frames_setpoint_scaled(ca, ioa, value, false, qu, cot);
+            let execute_frame =
+                build_control_frames_setpoint_scaled(ca, ioa, value, false, qu, cot);
             let event = DetailEvent {
                 kind: "setpoint_scaled".to_string(),
                 payload: serde_json::json!({ "ioa": ioa, "val": value, "ql": qu, "cot": cot }),
             };
-            conn.connection.send_control_with_sbo_event(
-                select_frame, execute_frame, ioa,
-                &format!("标度化设定值 IOA={} val={} QL={} COT={}", ioa, value, qu, cot),
-                FrameLabel::SetpointScaled, ca, Some(event),
-            ).await.map_err(|e| format!("{}", e))
+            conn.connection
+                .send_control_with_sbo_event(
+                    select_frame,
+                    execute_frame,
+                    ioa,
+                    &format!(
+                        "标度化设定值 IOA={} val={} QL={} COT={}",
+                        ioa, value, qu, cot
+                    ),
+                    FrameLabel::SetpointScaled,
+                    ca,
+                    Some(event),
+                )
+                .await
+                .map_err(|e| format!("{}", e))
         }
         "setpoint_float" => {
             let value = request.value.parse::<f32>().map_err(|e| format!("{}", e))?;
@@ -1047,11 +1110,21 @@ pub async fn send_control_command(
                 kind: "setpoint_float".to_string(),
                 payload: serde_json::json!({ "ioa": ioa, "val": value, "ql": qu, "cot": cot }),
             };
-            conn.connection.send_control_with_sbo_event(
-                select_frame, execute_frame, ioa,
-                &format!("浮点设定值 IOA={} val={:.3} QL={} COT={}", ioa, value, qu, cot),
-                FrameLabel::SetpointFloat, ca, Some(event),
-            ).await.map_err(|e| format!("{}", e))
+            conn.connection
+                .send_control_with_sbo_event(
+                    select_frame,
+                    execute_frame,
+                    ioa,
+                    &format!(
+                        "浮点设定值 IOA={} val={:.3} QL={} COT={}",
+                        ioa, value, qu, cot
+                    ),
+                    FrameLabel::SetpointFloat,
+                    ca,
+                    Some(event),
+                )
+                .await
+                .map_err(|e| format!("{}", e))
         }
         "bitstring" => {
             // C_BO_NA_1 has no SbO bit; treat select-mode requests as direct execute with a clear error.
@@ -1088,17 +1161,16 @@ pub async fn send_raw_apdu(
         ));
     }
     if bytes[0] != 0x68 {
-        return Err(format!(
-            "APDU 起始字节应为 0x68,实际为 0x{:02X}",
-            bytes[0]
-        ));
+        return Err(format!("APDU 起始字节应为 0x68,实际为 0x{:02X}", bytes[0]));
     }
     let declared_len = bytes[1] as usize;
     let expected_total = declared_len + 2;
     if expected_total != bytes.len() {
         return Err(format!(
             "APDU 长度字段不匹配: LEN={} (期望总长 {}),实际总长 {}",
-            declared_len, expected_total, bytes.len()
+            declared_len,
+            expected_total,
+            bytes.len()
         ));
     }
 
@@ -1133,7 +1205,10 @@ fn parse_hex_payload(s: &str) -> Result<Vec<u8>, String> {
         return Err("十六进制串为空".to_string());
     }
     if compact.len() % 2 != 0 {
-        return Err(format!("十六进制位数为奇数 ({} 位),需为偶数", compact.len()));
+        return Err(format!(
+            "十六进制位数为奇数 ({} 位),需为偶数",
+            compact.len()
+        ));
     }
     let mut out = Vec::with_capacity(compact.len() / 2);
     for i in (0..compact.len()).step_by(2) {
@@ -1148,70 +1223,229 @@ fn parse_bool(s: &str) -> Result<bool, String> {
     match s {
         "1" | "true" | "ON" => Ok(true),
         "0" | "false" | "OFF" => Ok(false),
-        _ => s.parse::<bool>().map_err(|_| format!("invalid bool: {}", s)),
+        _ => s
+            .parse::<bool>()
+            .map_err(|_| format!("invalid bool: {}", s)),
     }
 }
 
 // Frame builders for SbO (need raw frames before SSN/RSN patching)
-fn build_control_frames_single(ca: u16, ioa: u32, value: bool, select: bool, qu: u8, cot: u8) -> Vec<u8> {
+fn build_control_frames_single(
+    ca: u16,
+    ioa: u32,
+    value: bool,
+    select: bool,
+    qu: u8,
+    cot: u8,
+) -> Vec<u8> {
     let ca_bytes = ca.to_le_bytes();
     let ioa_bytes = ioa.to_le_bytes();
     let mut sco = (qu & 0x1F) << 2;
-    if value { sco |= 0x01; }
-    if select { sco |= 0x80; }
-    vec![0x68, 0x0E, 0x00, 0x00, 0x00, 0x00, 45, 0x01, cot, 0x00,
-         ca_bytes[0], ca_bytes[1], ioa_bytes[0], ioa_bytes[1], ioa_bytes[2], sco]
+    if value {
+        sco |= 0x01;
+    }
+    if select {
+        sco |= 0x80;
+    }
+    vec![
+        0x68,
+        0x0E,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        45,
+        0x01,
+        cot,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        ioa_bytes[0],
+        ioa_bytes[1],
+        ioa_bytes[2],
+        sco,
+    ]
 }
 
-fn build_control_frames_double(ca: u16, ioa: u32, value: u8, select: bool, qu: u8, cot: u8) -> Vec<u8> {
+fn build_control_frames_double(
+    ca: u16,
+    ioa: u32,
+    value: u8,
+    select: bool,
+    qu: u8,
+    cot: u8,
+) -> Vec<u8> {
     let ca_bytes = ca.to_le_bytes();
     let ioa_bytes = ioa.to_le_bytes();
     let mut dco = (value & 0x03) | ((qu & 0x1F) << 2);
-    if select { dco |= 0x80; }
-    vec![0x68, 0x0E, 0x00, 0x00, 0x00, 0x00, 46, 0x01, cot, 0x00,
-         ca_bytes[0], ca_bytes[1], ioa_bytes[0], ioa_bytes[1], ioa_bytes[2], dco]
+    if select {
+        dco |= 0x80;
+    }
+    vec![
+        0x68,
+        0x0E,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        46,
+        0x01,
+        cot,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        ioa_bytes[0],
+        ioa_bytes[1],
+        ioa_bytes[2],
+        dco,
+    ]
 }
 
-fn build_control_frames_step(ca: u16, ioa: u32, value: u8, select: bool, qu: u8, cot: u8) -> Vec<u8> {
+fn build_control_frames_step(
+    ca: u16,
+    ioa: u32,
+    value: u8,
+    select: bool,
+    qu: u8,
+    cot: u8,
+) -> Vec<u8> {
     let ca_bytes = ca.to_le_bytes();
     let ioa_bytes = ioa.to_le_bytes();
     let mut rco = (value & 0x03) | ((qu & 0x1F) << 2);
-    if select { rco |= 0x80; }
-    vec![0x68, 0x0E, 0x00, 0x00, 0x00, 0x00, 47, 0x01, cot, 0x00,
-         ca_bytes[0], ca_bytes[1], ioa_bytes[0], ioa_bytes[1], ioa_bytes[2], rco]
+    if select {
+        rco |= 0x80;
+    }
+    vec![
+        0x68,
+        0x0E,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        47,
+        0x01,
+        cot,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        ioa_bytes[0],
+        ioa_bytes[1],
+        ioa_bytes[2],
+        rco,
+    ]
 }
 
-fn build_control_frames_setpoint_norm(ca: u16, ioa: u32, value: i16, select: bool, ql: u8, cot: u8) -> Vec<u8> {
+fn build_control_frames_setpoint_norm(
+    ca: u16,
+    ioa: u32,
+    value: i16,
+    select: bool,
+    ql: u8,
+    cot: u8,
+) -> Vec<u8> {
     let ca_bytes = ca.to_le_bytes();
     let ioa_bytes = ioa.to_le_bytes();
     let nva_bytes = value.to_le_bytes();
     let mut qos = ql & 0x7F;
-    if select { qos |= 0x80; }
-    vec![0x68, 0x10, 0x00, 0x00, 0x00, 0x00, 48, 0x01, cot, 0x00,
-         ca_bytes[0], ca_bytes[1], ioa_bytes[0], ioa_bytes[1], ioa_bytes[2],
-         nva_bytes[0], nva_bytes[1], qos]
+    if select {
+        qos |= 0x80;
+    }
+    vec![
+        0x68,
+        0x10,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        48,
+        0x01,
+        cot,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        ioa_bytes[0],
+        ioa_bytes[1],
+        ioa_bytes[2],
+        nva_bytes[0],
+        nva_bytes[1],
+        qos,
+    ]
 }
 
-fn build_control_frames_setpoint_scaled(ca: u16, ioa: u32, value: i16, select: bool, ql: u8, cot: u8) -> Vec<u8> {
+fn build_control_frames_setpoint_scaled(
+    ca: u16,
+    ioa: u32,
+    value: i16,
+    select: bool,
+    ql: u8,
+    cot: u8,
+) -> Vec<u8> {
     let ca_bytes = ca.to_le_bytes();
     let ioa_bytes = ioa.to_le_bytes();
     let sva_bytes = value.to_le_bytes();
     let mut qos = ql & 0x7F;
-    if select { qos |= 0x80; }
-    vec![0x68, 0x10, 0x00, 0x00, 0x00, 0x00, 49, 0x01, cot, 0x00,
-         ca_bytes[0], ca_bytes[1], ioa_bytes[0], ioa_bytes[1], ioa_bytes[2],
-         sva_bytes[0], sva_bytes[1], qos]
+    if select {
+        qos |= 0x80;
+    }
+    vec![
+        0x68,
+        0x10,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        49,
+        0x01,
+        cot,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        ioa_bytes[0],
+        ioa_bytes[1],
+        ioa_bytes[2],
+        sva_bytes[0],
+        sva_bytes[1],
+        qos,
+    ]
 }
 
-fn build_control_frames_setpoint_float(ca: u16, ioa: u32, value: f32, select: bool, ql: u8, cot: u8) -> Vec<u8> {
+fn build_control_frames_setpoint_float(
+    ca: u16,
+    ioa: u32,
+    value: f32,
+    select: bool,
+    ql: u8,
+    cot: u8,
+) -> Vec<u8> {
     let ca_bytes = ca.to_le_bytes();
     let ioa_bytes = ioa.to_le_bytes();
     let val_bytes = value.to_le_bytes();
     let mut qos = ql & 0x7F;
-    if select { qos |= 0x80; }
-    vec![0x68, 0x12, 0x00, 0x00, 0x00, 0x00, 50, 0x01, cot, 0x00,
-         ca_bytes[0], ca_bytes[1], ioa_bytes[0], ioa_bytes[1], ioa_bytes[2],
-         val_bytes[0], val_bytes[1], val_bytes[2], val_bytes[3], qos]
+    if select {
+        qos |= 0x80;
+    }
+    vec![
+        0x68,
+        0x12,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        50,
+        0x01,
+        cot,
+        0x00,
+        ca_bytes[0],
+        ca_bytes[1],
+        ioa_bytes[0],
+        ioa_bytes[1],
+        ioa_bytes[2],
+        val_bytes[0],
+        val_bytes[1],
+        val_bytes[2],
+        val_bytes[3],
+        qos,
+    ]
 }
 
 // ---------------------------------------------------------------------------
@@ -1232,7 +1466,9 @@ fn point_to_info(ca: u16, p: &iec104sim_core::data_point::DataPoint) -> Received
         asdu_type_id: p.asdu_type as u8,
         category: p.asdu_type.category().key().to_string(),
         value: match &p.value {
-            iec104sim_core::data_point::DataPointValue::Normalized { value } => normalized_raw_string(*value),
+            iec104sim_core::data_point::DataPointValue::Normalized { value } => {
+                normalized_raw_string(*value)
+            }
             _ => p.value.display(),
         },
         quality_ov: p.quality.ov,
@@ -1240,7 +1476,11 @@ fn point_to_info(ca: u16, p: &iec104sim_core::data_point::DataPoint) -> Received
         quality_sb: p.quality.sb,
         quality_nt: p.quality.nt,
         quality_iv: p.quality.iv,
-        timestamp: p.timestamp.map(|t| t.with_timezone(&chrono::Local).format("%H:%M:%S%.3f").to_string()),
+        timestamp: p.timestamp.map(|t| {
+            t.with_timezone(&chrono::Local)
+                .format("%H:%M:%S%.3f")
+                .to_string()
+        }),
         update_seq: p.update_seq,
     }
 }
@@ -1363,8 +1603,7 @@ pub async fn save_logs_csv(
         Some(csv) => csv,
         None => export_logs_csv(state, connection_id).await?,
     };
-    std::fs::write(&path, format!("\u{FEFF}{csv}"))
-        .map_err(|e| format!("写入 CSV 失败: {e}"))
+    std::fs::write(&path, format!("\u{FEFF}{csv}")).map_err(|e| format!("写入 CSV 失败: {e}"))
 }
 
 // ---------------------------------------------------------------------------
@@ -1373,14 +1612,12 @@ pub async fn save_logs_csv(
 
 #[tauri::command]
 pub fn parse_hex(data: String) -> Result<Vec<u8>, String> {
-    iec104sim_core::tools::parse_hex_string(&data)
-        .map_err(|e| format!("{}", e))
+    iec104sim_core::tools::parse_hex_string(&data).map_err(|e| format!("{}", e))
 }
 
 #[tauri::command]
 pub fn parse_frame_full(data: String) -> Result<iec104sim_core::decode::ParsedFrame, String> {
-    let bytes = iec104sim_core::tools::parse_hex_string(&data)
-        .map_err(|e| format!("{}", e))?;
+    let bytes = iec104sim_core::tools::parse_hex_string(&data).map_err(|e| format!("{}", e))?;
     iec104sim_core::decode::parse_frame_full(&bytes)
 }
 
@@ -1389,10 +1626,7 @@ pub fn parse_frame_full(data: String) -> Result<iec104sim_core::decode::ParsedFr
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
-pub async fn save_config(
-    state: State<'_, AppState>,
-    path: String,
-) -> Result<(), String> {
+pub async fn save_config(state: State<'_, AppState>, path: String) -> Result<(), String> {
     state.wait_workspace_ready().await;
     let json = serialize_workspace(&state, true).await?;
     std::fs::write(&path, json).map_err(|e| format!("写入文件失败: {e}"))
@@ -1489,7 +1723,10 @@ pub(crate) async fn restore_persisted_workspace(app_handle: AppHandle) -> Result
     if !outcome.corrected_events.is_empty() {
         let _ = app_handle.emit("config-timing-corrected", &outcome.corrected_events);
     }
-    log::info!("restored {} persisted master connection(s)", outcome.imported);
+    log::info!(
+        "restored {} persisted master connection(s)",
+        outcome.imported
+    );
     Ok(())
 }
 
@@ -1764,10 +2001,7 @@ mod tests {
         let outcome = replace_file(
             &state,
             MasterConfigFile::new(vec![
-                config_connection(
-                    "first.example",
-                    vec![MasterSnapshotPoint { ca: 7, point }],
-                ),
+                config_connection("first.example", vec![MasterSnapshotPoint { ca: 7, point }]),
                 config_connection("second.example", Vec::new()),
             ]),
         )
@@ -1775,10 +2009,9 @@ mod tests {
         .unwrap();
         drop(outcome);
 
-        let automatic = MasterConfigFile::from_json(
-            &serialize_workspace(&state, false).await.unwrap(),
-        )
-        .unwrap();
+        let automatic =
+            MasterConfigFile::from_json(&serialize_workspace(&state, false).await.unwrap())
+                .unwrap();
         assert_eq!(automatic.connections.len(), 2);
         assert_eq!(automatic.connections[0].target_address, "first.example");
         assert_eq!(automatic.connections[1].target_address, "second.example");
@@ -1787,10 +2020,8 @@ mod tests {
             .iter()
             .all(|connection| connection.snapshot.is_empty()));
 
-        let manual = MasterConfigFile::from_json(
-            &serialize_workspace(&state, true).await.unwrap(),
-        )
-        .unwrap();
+        let manual =
+            MasterConfigFile::from_json(&serialize_workspace(&state, true).await.unwrap()).unwrap();
         assert_eq!(manual.connections[0].snapshot.len(), 1);
     }
 
@@ -1947,27 +2178,46 @@ mod tests {
 
     #[test]
     fn resolve_mode_explicit_wins() {
-        assert_eq!(resolve_control_mode(Some("select"), None), ControlMode::Select);
-        assert_eq!(resolve_control_mode(Some("execute"), None), ControlMode::Execute);
+        assert_eq!(
+            resolve_control_mode(Some("select"), None),
+            ControlMode::Select
+        );
+        assert_eq!(
+            resolve_control_mode(Some("execute"), None),
+            ControlMode::Execute
+        );
         assert_eq!(resolve_control_mode(Some("sbo"), None), ControlMode::Sbo);
         // 显式 control_mode 覆盖旧 select 字段
-        assert_eq!(resolve_control_mode(Some("execute"), Some(true)), ControlMode::Execute);
+        assert_eq!(
+            resolve_control_mode(Some("execute"), Some(true)),
+            ControlMode::Execute
+        );
     }
 
     #[test]
     fn resolve_mode_legacy_fallback() {
         assert_eq!(resolve_control_mode(None, Some(true)), ControlMode::Sbo);
-        assert_eq!(resolve_control_mode(None, Some(false)), ControlMode::Execute);
+        assert_eq!(
+            resolve_control_mode(None, Some(false)),
+            ControlMode::Execute
+        );
         assert_eq!(resolve_control_mode(None, None), ControlMode::Execute);
         // 未知字符串回退看 select
-        assert_eq!(resolve_control_mode(Some("bogus"), Some(true)), ControlMode::Sbo);
+        assert_eq!(
+            resolve_control_mode(Some("bogus"), Some(true)),
+            ControlMode::Sbo
+        );
     }
 
     #[test]
     fn build_single_select_bit_set() {
         // value=true, select=true, qu=0 → SCO = 0x80 | 0x01 = 0x81
         let sel = build_control_frames_single(1, 1, true, true, 0, 6);
-        assert_eq!(*sel.last().unwrap(), 0x81, "select 帧 SCO 应置 S/E 位(bit7)");
+        assert_eq!(
+            *sel.last().unwrap(),
+            0x81,
+            "select 帧 SCO 应置 S/E 位(bit7)"
+        );
         // value=true, select=false → SCO = 0x01
         let exe = build_control_frames_single(1, 1, true, false, 0, 6);
         assert_eq!(*exe.last().unwrap(), 0x01, "execute 帧 SCO 不应置 S/E 位");
@@ -1978,7 +2228,12 @@ mod tests {
         // 主站把线上 NVA 解码为 `nva as f32 / 32767.0`；显示必须无损还原成原始整数。
         for nva in [-32768i16, -32767, -16384, -1, 0, 1, 16384, 32766, 32767] {
             let decoded = nva as f32 / 32767.0;
-            assert_eq!(super::normalized_raw_string(decoded), nva.to_string(), "nva={}", nva);
+            assert_eq!(
+                super::normalized_raw_string(decoded),
+                nva.to_string(),
+                "nva={}",
+                nva
+            );
         }
     }
 }

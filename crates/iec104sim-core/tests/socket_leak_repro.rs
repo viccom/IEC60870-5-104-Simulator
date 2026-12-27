@@ -9,7 +9,11 @@ use std::time::Duration;
 use tokio::time::sleep;
 
 fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+    std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
 }
 
 /// Count this process's sockets stuck in CLOSE_WAIT on the given local port.
@@ -22,7 +26,11 @@ fn close_wait_count(port: u16) -> Option<usize> {
         .ok()?;
     let s = String::from_utf8_lossy(&out.stdout);
     let needle = format!(":{}->", port);
-    Some(s.lines().filter(|l| l.contains("CLOSE_WAIT") && l.contains(&needle)).count())
+    Some(
+        s.lines()
+            .filter(|l| l.contains("CLOSE_WAIT") && l.contains(&needle))
+            .count(),
+    )
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -33,7 +41,10 @@ async fn disconnected_master_does_not_leak_sockets() {
         port,
         ..Default::default()
     });
-    slave.add_station(Station::with_default_points(1, "T", 4)).await.unwrap();
+    slave
+        .add_station(Station::with_default_points(1, "T", 4))
+        .await
+        .unwrap();
     slave.start().await.unwrap();
     sleep(Duration::from_millis(150)).await;
 
@@ -58,7 +69,10 @@ async fn disconnected_master_does_not_leak_sockets() {
         }
     };
     println!("CLOSE_WAIT sockets still held by slave: {leaked}");
-    assert_eq!(leaked, 0, "slave leaked {leaked} CLOSE_WAIT sockets after masters disconnected");
+    assert_eq!(
+        leaked, 0,
+        "slave leaked {leaked} CLOSE_WAIT sockets after masters disconnected"
+    );
 
     slave.stop().await.unwrap();
 }

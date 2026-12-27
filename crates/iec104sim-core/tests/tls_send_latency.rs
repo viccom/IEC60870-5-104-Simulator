@@ -58,13 +58,19 @@ async fn tls_send_counter_read_returns_under_100ms_when_peer_is_silent() {
         asdu_type: AsduTypeId::MItNa1,
         category: DataCategory::IntegratedTotals,
         name: String::new(),
-        comment: String::new(), mapping: None,
-        command_qualifier: None, select_before_operate: None
+        comment: String::new(),
+        mapping: None,
+        command_qualifier: None,
+        select_before_operate: None,
     });
     station.data_points.insert(DataPoint::with_value(
         100,
         AsduTypeId::MItNa1,
-        DataPointValue::IntegratedTotal { value: 42, carry: false, sequence: 0 },
+        DataPointValue::IntegratedTotal {
+            value: 42,
+            carry: false,
+            sequence: 0,
+        },
     ));
     slave.add_station(station).await.unwrap();
     slave.start().await.unwrap();

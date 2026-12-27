@@ -48,7 +48,9 @@ mod cert_gen {
         let mut ca_params = CertificateParams::new(vec!["IEC104 Test CA".into()]).unwrap();
         ca_params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
         ca_params.key_usages = vec![KeyUsagePurpose::KeyCertSign, KeyUsagePurpose::CrlSign];
-        ca_params.distinguished_name.push(DnType::CommonName, "IEC104 Test CA");
+        ca_params
+            .distinguished_name
+            .push(DnType::CommonName, "IEC104 Test CA");
         let ca_key = KeyPair::generate().unwrap();
         let ca_cert = ca_params.self_signed(&ca_key).unwrap();
 
@@ -58,13 +60,15 @@ mod cert_gen {
             SanType::IpAddress(std::net::IpAddr::V4(std::net::Ipv4Addr::new(127, 0, 0, 1))),
         ];
         srv.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
-        srv.distinguished_name.push(DnType::CommonName, "IEC104 Test Server");
+        srv.distinguished_name
+            .push(DnType::CommonName, "IEC104 Test Server");
         let srv_key = KeyPair::generate().unwrap();
         let srv_cert = srv.signed_by(&srv_key, &ca_cert, &ca_key).unwrap();
 
         let mut cli = CertificateParams::new(vec!["IEC104 Test Client".into()]).unwrap();
         cli.extended_key_usages = vec![ExtendedKeyUsagePurpose::ClientAuth];
-        cli.distinguished_name.push(DnType::CommonName, "IEC104 Test Client");
+        cli.distinguished_name
+            .push(DnType::CommonName, "IEC104 Test Client");
         let cli_key = KeyPair::generate().unwrap();
         let cli_cert = cli.signed_by(&cli_key, &ca_cert, &ca_key).unwrap();
 
@@ -92,17 +96,28 @@ mod cert_gen {
         std::fs::write(&client_key, &certs.client_key_pem).unwrap();
         make_pkcs12(&server_cert, &server_key, &server_pkcs12, PKCS12_PASS);
         make_pkcs12(&client_cert, &client_key, &client_pkcs12, PKCS12_PASS);
-        CertPaths { ca_cert, server_cert, server_key, server_pkcs12, client_pkcs12 }
+        CertPaths {
+            ca_cert,
+            server_cert,
+            server_key,
+            server_pkcs12,
+            client_pkcs12,
+        }
     }
 
     fn make_pkcs12(cert: &Path, key: &Path, out: &Path, password: &str) {
         let st = std::process::Command::new("openssl")
             .args([
-                "pkcs12", "-export",
-                "-in", cert.to_str().unwrap(),
-                "-inkey", key.to_str().unwrap(),
-                "-out", out.to_str().unwrap(),
-                "-passout", &format!("pass:{}", password),
+                "pkcs12",
+                "-export",
+                "-in",
+                cert.to_str().unwrap(),
+                "-inkey",
+                key.to_str().unwrap(),
+                "-out",
+                out.to_str().unwrap(),
+                "-passout",
+                &format!("pass:{}", password),
             ])
             .status()
             .expect("openssl not found — required for PKCS#12 generation in tests");
@@ -115,12 +130,7 @@ fn free_port() -> u16 {
     l.local_addr().unwrap().port()
 }
 
-async fn spawn_default_tls_slave() -> (
-    SlaveServer,
-    u16,
-    tempfile::TempDir,
-    std::path::PathBuf,
-) {
+async fn spawn_default_tls_slave() -> (SlaveServer, u16, tempfile::TempDir, std::path::PathBuf) {
     let certs = cert_gen::generate();
     let tmp = tempfile::tempdir().unwrap();
     let paths = cert_gen::write_to_dir(&certs, tmp.path());
@@ -175,8 +185,7 @@ fn master_config(port: u16, version: TlsVersionPolicy, ca: &std::path::Path) -> 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn master_auto_handshakes_with_default_slave() {
     let (mut slave, port, _tmp, ca) = spawn_default_tls_slave().await;
-    let mut master =
-        MasterConnection::new(master_config(port, TlsVersionPolicy::Auto, &ca));
+    let mut master = MasterConnection::new(master_config(port, TlsVersionPolicy::Auto, &ca));
     master
         .connect()
         .await
@@ -189,8 +198,7 @@ async fn master_auto_handshakes_with_default_slave() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn master_tls12_only_handshakes_with_default_slave() {
     let (mut slave, port, _tmp, ca) = spawn_default_tls_slave().await;
-    let mut master =
-        MasterConnection::new(master_config(port, TlsVersionPolicy::Tls12Only, &ca));
+    let mut master = MasterConnection::new(master_config(port, TlsVersionPolicy::Tls12Only, &ca));
     master
         .connect()
         .await
@@ -211,7 +219,10 @@ async fn master_tls12_only_handshakes_with_default_slave() {
 /// means macOS users selecting "仅 TLS 1.3" will see a handshake error if
 /// the platform can't negotiate 1.3 — a platform limitation documented in
 /// the spec §4, not a defect in `TlsVersionPolicy` wiring.
-#[cfg_attr(target_vendor = "apple", ignore = "native-tls 0.2 TLS 1.3 client unreliable on macOS")]
+#[cfg_attr(
+    target_vendor = "apple",
+    ignore = "native-tls 0.2 TLS 1.3 client unreliable on macOS"
+)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn master_tls13_only_handshakes_with_tls13_server() {
     let certs = cert_gen::generate();
@@ -303,8 +314,11 @@ async fn master_tls12_only_fails_against_tls13_only_server() {
     });
 
     let _ = &paths.client_pkcs12; // unused in one-way TLS path (kept for future use)
-    let mut master =
-        MasterConnection::new(master_config(port, TlsVersionPolicy::Tls12Only, &paths.ca_cert));
+    let mut master = MasterConnection::new(master_config(
+        port,
+        TlsVersionPolicy::Tls12Only,
+        &paths.ca_cert,
+    ));
     let result = master.connect().await;
     assert!(
         result.is_err(),

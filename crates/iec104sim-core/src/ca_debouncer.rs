@@ -31,7 +31,11 @@ impl CaInbox {
 /// `state` 非空时,做最后一次 flush 然后退出 —— 这是断连前 "强制 flush" 的自然路径。
 pub fn spawn(
     settle: Duration,
-) -> (CaInbox, mpsc::UnboundedReceiver<CaFlushEvent>, tokio::task::JoinHandle<()>) {
+) -> (
+    CaInbox,
+    mpsc::UnboundedReceiver<CaFlushEvent>,
+    tokio::task::JoinHandle<()>,
+) {
     let (in_tx, mut in_rx) = mpsc::unbounded_channel::<u16>();
     let (out_tx, out_rx) = mpsc::unbounded_channel::<CaFlushEvent>();
 
@@ -102,7 +106,10 @@ mod tests {
         tokio::time::sleep(Duration::from_secs(2)).await;
         inbox.push(2);
         tokio::time::sleep(Duration::from_millis(2900)).await;
-        assert!(rx.try_recv().is_err(), "must not flush before reset deadline");
+        assert!(
+            rx.try_recv().is_err(),
+            "must not flush before reset deadline"
+        );
         tokio::time::sleep(Duration::from_millis(200)).await;
         let ev = rx.recv().await.unwrap();
         assert_eq!(ev.new_cas, vec![1, 2]);
@@ -111,7 +118,9 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn dedupes_same_ca() {
         let (inbox, mut rx, _handle) = spawn(Duration::from_secs(1));
-        for _ in 0..5 { inbox.push(7); }
+        for _ in 0..5 {
+            inbox.push(7);
+        }
         tokio::time::sleep(Duration::from_millis(1100)).await;
         let ev = rx.recv().await.unwrap();
         assert_eq!(ev.new_cas, vec![7]);

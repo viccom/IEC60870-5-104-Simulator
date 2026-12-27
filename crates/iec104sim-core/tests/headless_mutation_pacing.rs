@@ -23,7 +23,8 @@ async fn point_mutation_starts_and_stops() {
     let _ = wait_for_ioa_count(&pair.master.conn, 1, 1, DEFAULT_TIMEOUT).await;
     pair.log.clear().await;
 
-    pair.slave.server
+    pair.slave
+        .server
         .start_point_mutation(1, 1, AsduTypeId::MSpNa1, 200, MutationParams::default())
         .await
         .unwrap();
@@ -31,9 +32,16 @@ async fn point_mutation_starts_and_stops() {
 
     sleep(Duration::from_secs(1)).await;
     let count_during = count_iframes(&pair.log, Direction::Rx, "M_SP_NA_1").await;
-    assert!(count_during >= 3, "1 秒应至少 3 帧 M_SP_NA_1,实际 {}", count_during);
+    assert!(
+        count_during >= 3,
+        "1 秒应至少 3 帧 M_SP_NA_1,实际 {}",
+        count_during
+    );
 
-    pair.slave.server.stop_point_mutation(1, 1, AsduTypeId::MSpNa1).await;
+    pair.slave
+        .server
+        .stop_point_mutation(1, 1, AsduTypeId::MSpNa1)
+        .await;
     assert!(pair.slave.server.list_point_mutations().await.is_empty());
 
     sleep(Duration::from_millis(300)).await;
@@ -53,8 +61,16 @@ async fn multi_point_mutation_independent() {
     pair.master.conn.send_interrogation(1).await.unwrap();
     let _ = wait_for_ioa_count(&pair.master.conn, 1, 2, DEFAULT_TIMEOUT).await;
 
-    pair.slave.server.start_point_mutation(1, 1, AsduTypeId::MSpNa1, 150, MutationParams::default()).await.unwrap();
-    pair.slave.server.start_point_mutation(1, 2, AsduTypeId::MSpNa1, 150, MutationParams::default()).await.unwrap();
+    pair.slave
+        .server
+        .start_point_mutation(1, 1, AsduTypeId::MSpNa1, 150, MutationParams::default())
+        .await
+        .unwrap();
+    pair.slave
+        .server
+        .start_point_mutation(1, 2, AsduTypeId::MSpNa1, 150, MutationParams::default())
+        .await
+        .unwrap();
     assert_eq!(pair.slave.server.list_point_mutations().await.len(), 2);
 
     let count_ioa = |frames: &Vec<iec104sim_core::log_entry::LogEntry>, ioa: &str| {
@@ -70,9 +86,15 @@ async fn multi_point_mutation_independent() {
     assert!(count_ioa(&frames, "IOA=2") >= 2, "IOA=2 应已多次变位");
 
     // 停 IOA=1,保留 IOA=2。
-    pair.slave.server.stop_point_mutation(1, 1, AsduTypeId::MSpNa1).await;
+    pair.slave
+        .server
+        .stop_point_mutation(1, 1, AsduTypeId::MSpNa1)
+        .await;
     let active = pair.slave.server.list_point_mutations().await;
-    assert_eq!(active, vec![(1u16, 2u32, AsduTypeId::MSpNa1, MutationMode::Flip)]);
+    assert_eq!(
+        active,
+        vec![(1u16, 2u32, AsduTypeId::MSpNa1, MutationMode::Flip)]
+    );
 
     pair.log.clear().await;
     sleep(Duration::from_millis(600)).await;
@@ -80,7 +102,10 @@ async fn multi_point_mutation_independent() {
     assert_eq!(count_ioa(&frames2, "IOA=1"), 0, "停止后 IOA=1 不应再变位");
     assert!(count_ioa(&frames2, "IOA=2") >= 2, "IOA=2 应继续变位");
 
-    pair.slave.server.stop_point_mutation(1, 2, AsduTypeId::MSpNa1).await;
+    pair.slave
+        .server
+        .stop_point_mutation(1, 2, AsduTypeId::MSpNa1)
+        .await;
     pair.shutdown().await;
 }
 
@@ -93,24 +118,45 @@ async fn point_mutation_actually_flips_value() {
 
     let init_b = {
         let stations = pair.slave.server.stations.read().await;
-        match stations.get(&1).unwrap().data_points.get(1, AsduTypeId::MSpNa1).unwrap().value {
+        match stations
+            .get(&1)
+            .unwrap()
+            .data_points
+            .get(1, AsduTypeId::MSpNa1)
+            .unwrap()
+            .value
+        {
             DataPointValue::SinglePoint { value } => value,
             _ => panic!("默认应是 SinglePoint"),
         }
     };
 
-    pair.slave.server.start_point_mutation(1, 1, AsduTypeId::MSpNa1, 150, MutationParams::default()).await.unwrap();
+    pair.slave
+        .server
+        .start_point_mutation(1, 1, AsduTypeId::MSpNa1, 150, MutationParams::default())
+        .await
+        .unwrap();
     sleep(Duration::from_millis(200)).await;
     let after_one = {
         let stations = pair.slave.server.stations.read().await;
-        match stations.get(&1).unwrap().data_points.get(1, AsduTypeId::MSpNa1).unwrap().value {
+        match stations
+            .get(&1)
+            .unwrap()
+            .data_points
+            .get(1, AsduTypeId::MSpNa1)
+            .unwrap()
+            .value
+        {
             DataPointValue::SinglePoint { value } => value,
             _ => panic!(),
         }
     };
     assert_ne!(init_b, after_one, "首次 tick 后值应已翻转");
 
-    pair.slave.server.stop_point_mutation(1, 1, AsduTypeId::MSpNa1).await;
+    pair.slave
+        .server
+        .stop_point_mutation(1, 1, AsduTypeId::MSpNa1)
+        .await;
     pair.shutdown().await;
 }
 
@@ -123,25 +169,54 @@ async fn point_mutation_increment_raises_float_value() {
 
     let init = {
         let stations = pair.slave.server.stations.read().await;
-        match stations.get(&1).unwrap().data_points.get(1, AsduTypeId::MMeNc1).unwrap().value {
+        match stations
+            .get(&1)
+            .unwrap()
+            .data_points
+            .get(1, AsduTypeId::MMeNc1)
+            .unwrap()
+            .value
+        {
             DataPointValue::ShortFloat { value } => value,
             _ => panic!("默认应是 ShortFloat"),
         }
     };
 
-    let params = MutationParams { mode: MutationMode::Increment, step: 1.0, min: -100.0, max: 100.0 };
-    pair.slave.server.start_point_mutation(1, 1, AsduTypeId::MMeNc1, 50, params).await.unwrap();
+    let params = MutationParams {
+        mode: MutationMode::Increment,
+        step: 1.0,
+        min: -100.0,
+        max: 100.0,
+    };
+    pair.slave
+        .server
+        .start_point_mutation(1, 1, AsduTypeId::MMeNc1, 50, params)
+        .await
+        .unwrap();
     sleep(Duration::from_millis(300)).await; // 约 5~6 个周期,每周期 +1
     let after = {
         let stations = pair.slave.server.stations.read().await;
-        match stations.get(&1).unwrap().data_points.get(1, AsduTypeId::MMeNc1).unwrap().value {
+        match stations
+            .get(&1)
+            .unwrap()
+            .data_points
+            .get(1, AsduTypeId::MMeNc1)
+            .unwrap()
+            .value
+        {
             DataPointValue::ShortFloat { value } => value,
             _ => panic!(),
         }
     };
 
-    assert!(after > init + 2.0, "递增数个周期后浮点值应明显上升: init={init} after={after}");
+    assert!(
+        after > init + 2.0,
+        "递增数个周期后浮点值应明显上升: init={init} after={after}"
+    );
 
-    pair.slave.server.stop_point_mutation(1, 1, AsduTypeId::MMeNc1).await;
+    pair.slave
+        .server
+        .stop_point_mutation(1, 1, AsduTypeId::MMeNc1)
+        .await;
     pair.shutdown().await;
 }

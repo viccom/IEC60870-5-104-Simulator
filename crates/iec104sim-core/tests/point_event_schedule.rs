@@ -61,11 +61,7 @@ async fn duplicate_ioa_values_share_one_sq0_asdu_and_master_keeps_last_value() {
     assert_eq!(frame[19] & 1, 1);
 
     let data = pair.master.conn.received_data.read().await;
-    let point = data
-        .ca_map(1)
-        .unwrap()
-        .get(1, AsduTypeId::MSpNa1)
-        .unwrap();
+    let point = data.ca_map(1).unwrap().get(1, AsduTypeId::MSpNa1).unwrap();
     assert!(matches!(
         point.value,
         DataPointValue::SinglePoint { value: true }

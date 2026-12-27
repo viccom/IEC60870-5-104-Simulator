@@ -66,12 +66,12 @@ pub struct ParsedObject {
 /// Decoded CP56Time2a timestamp (7-byte IEC time format).
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct Cp56Time2a {
-    pub year: u16,    // full year, e.g. 2026
-    pub month: u8,    // 1..=12
-    pub day: u8,      // 1..=31
-    pub day_of_week: u8, // 1..=7, 0 = unused
-    pub hour: u8,     // 0..=23
-    pub minute: u8,   // 0..=59
+    pub year: u16,        // full year, e.g. 2026
+    pub month: u8,        // 1..=12
+    pub day: u8,          // 1..=31
+    pub day_of_week: u8,  // 1..=7, 0 = unused
+    pub hour: u8,         // 0..=23
+    pub minute: u8,       // 0..=59
     pub millisecond: u16, // 0..=59999
     pub invalid: bool,
     pub summer_time: bool,
@@ -86,28 +86,28 @@ pub struct Cp56Time2a {
 /// Mirrors `master::asdu_element_size` exactly.
 fn asdu_element_size(asdu_type: u8) -> Option<(usize, usize)> {
     match asdu_type {
-        1  => Some((1, 0)),  // M_SP_NA_1: SIQ
-        2  => Some((1, 3)),  // M_SP_TA_1: SIQ + CP24Time2a
-        30 => Some((1, 7)),  // M_SP_TB_1
-        3  => Some((1, 0)),  // M_DP_NA_1: DIQ
-        4  => Some((1, 3)),  // M_DP_TA_1: DIQ + CP24Time2a
-        31 => Some((1, 7)),  // M_DP_TB_1
-        5  => Some((2, 0)),  // M_ST_NA_1: VTI + QDS
-        6  => Some((2, 3)),  // M_ST_TA_1: VTI + QDS + CP24Time2a
-        32 => Some((2, 7)),  // M_ST_TB_1
-        7  => Some((5, 0)),  // M_BO_NA_1: BSI(4) + QDS
-        33 => Some((5, 7)),  // M_BO_TB_1
-        9  => Some((3, 0)),  // M_ME_NA_1: NVA(2) + QDS
+        1 => Some((1, 0)),  // M_SP_NA_1: SIQ
+        2 => Some((1, 3)),  // M_SP_TA_1: SIQ + CP24Time2a
+        30 => Some((1, 7)), // M_SP_TB_1
+        3 => Some((1, 0)),  // M_DP_NA_1: DIQ
+        4 => Some((1, 3)),  // M_DP_TA_1: DIQ + CP24Time2a
+        31 => Some((1, 7)), // M_DP_TB_1
+        5 => Some((2, 0)),  // M_ST_NA_1: VTI + QDS
+        6 => Some((2, 3)),  // M_ST_TA_1: VTI + QDS + CP24Time2a
+        32 => Some((2, 7)), // M_ST_TB_1
+        7 => Some((5, 0)),  // M_BO_NA_1: BSI(4) + QDS
+        33 => Some((5, 7)), // M_BO_TB_1
+        9 => Some((3, 0)),  // M_ME_NA_1: NVA(2) + QDS
         10 => Some((3, 3)), // M_ME_TA_1: NVA(2) + QDS + CP24Time2a
         34 => Some((3, 7)),
-        21 => Some((2, 0)),  // M_ME_ND_1: NVA(2) only, no QDS, no timestamp
-        11 => Some((3, 0)),  // M_ME_NB_1: SVA(2) + QDS
+        21 => Some((2, 0)), // M_ME_ND_1: NVA(2) only, no QDS, no timestamp
+        11 => Some((3, 0)), // M_ME_NB_1: SVA(2) + QDS
         12 => Some((3, 3)), // M_ME_TB_1: SVA(2) + QDS + CP24Time2a
         35 => Some((3, 7)),
-        13 => Some((5, 0)),  // M_ME_NC_1: float(4) + QDS
+        13 => Some((5, 0)), // M_ME_NC_1: float(4) + QDS
         14 => Some((5, 3)), // M_ME_TC_1: float(4) + QDS + CP24Time2a
         36 => Some((5, 7)),
-        15 => Some((5, 0)),  // M_IT_NA_1: BCR(4+1)
+        15 => Some((5, 0)), // M_IT_NA_1: BCR(4+1)
         37 => Some((5, 7)),
         45 => Some((1, 0)),  // C_SC_NA_1: SCO(1)
         46 => Some((1, 0)),  // C_DC_NA_1: DCO(1)
@@ -142,7 +142,9 @@ pub(crate) fn quality_from_qds(qds: u8) -> QualityFlags {
 
 /// Decode a 7-byte CP56Time2a buffer.
 fn decode_cp56time2a(buf: &[u8]) -> Option<Cp56Time2a> {
-    if buf.len() < 7 { return None; }
+    if buf.len() < 7 {
+        return None;
+    }
     let ms = u16::from_le_bytes([buf[0], buf[1]]);
     let minute = buf[2] & 0x3F;
     let invalid = buf[2] & 0x80 != 0;
@@ -155,28 +157,47 @@ fn decode_cp56time2a(buf: &[u8]) -> Option<Cp56Time2a> {
     // CP56Time2a: 2-digit year, conventionally interpreted as 2000+yy
     let year = 2000u16 + year_raw as u16;
     Some(Cp56Time2a {
-        year, month, day, day_of_week, hour, minute,
-        millisecond: ms, invalid, summer_time,
+        year,
+        month,
+        day,
+        day_of_week,
+        hour,
+        minute,
+        millisecond: ms,
+        invalid,
+        summer_time,
         cp24: false,
     })
 }
 
 /// Decode a 3-byte CP24Time2a buffer (minute + milliseconds only).
 fn decode_cp24time2a(buf: &[u8]) -> Option<Cp56Time2a> {
-    if buf.len() < 3 { return None; }
+    if buf.len() < 3 {
+        return None;
+    }
     let ms = u16::from_le_bytes([buf[0], buf[1]]);
     let minute = buf[2] & 0x3F;
     let invalid = buf[2] & 0x80 != 0;
     Some(Cp56Time2a {
-        year: 0, month: 0, day: 0, day_of_week: 0, hour: 0, minute,
-        millisecond: ms, invalid, summer_time: false,
+        year: 0,
+        month: 0,
+        day: 0,
+        day_of_week: 0,
+        hour: 0,
+        minute,
+        millisecond: ms,
+        invalid,
+        summer_time: false,
         cp24: true,
     })
 }
 
 /// Format a slice of bytes as space-separated uppercase hex.
 fn hex_of(buf: &[u8]) -> String {
-    buf.iter().map(|b| format!("{:02X}", b)).collect::<Vec<_>>().join(" ")
+    buf.iter()
+        .map(|b| format!("{:02X}", b))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Decode one information element (excluding the IOA prefix).
@@ -184,12 +205,18 @@ fn hex_of(buf: &[u8]) -> String {
 fn decode_element(
     asdu_type: u8,
     elem: &[u8],
-) -> (Option<DataPointValue>, Option<QualityFlags>, Option<Cp56Time2a>) {
+) -> (
+    Option<DataPointValue>,
+    Option<QualityFlags>,
+    Option<Cp56Time2a>,
+) {
     match asdu_type {
         // ---- Monitor: SIQ / DIQ (quality embedded in value byte) ----
         1 | 2 | 30 => {
             let siq = elem[0];
-            let value = DataPointValue::SinglePoint { value: siq & 0x01 != 0 };
+            let value = DataPointValue::SinglePoint {
+                value: siq & 0x01 != 0,
+            };
             let q = QualityFlags {
                 ov: false,
                 bl: siq & 0x10 != 0,
@@ -226,9 +253,16 @@ fn decode_element(
             let vti = elem[0];
             let raw = vti & 0x7F;
             // VTI is a signed 7-bit number (-64..+63)
-            let v_signed: i8 = if raw >= 64 { (raw as i16 - 128) as i8 } else { raw as i8 };
+            let v_signed: i8 = if raw >= 64 {
+                (raw as i16 - 128) as i8
+            } else {
+                raw as i8
+            };
             let transient = vti & 0x80 != 0;
-            let value = DataPointValue::StepPosition { value: v_signed, transient };
+            let value = DataPointValue::StepPosition {
+                value: v_signed,
+                transient,
+            };
             let q = quality_from_qds(elem[1]);
             let ts = match asdu_type {
                 32 => decode_cp56time2a(&elem[2..]),
@@ -242,13 +276,19 @@ fn decode_element(
             let bsi = u32::from_le_bytes([elem[0], elem[1], elem[2], elem[3]]);
             let value = DataPointValue::Bitstring { value: bsi };
             let q = quality_from_qds(elem[4]);
-            let ts = if asdu_type == 33 { decode_cp56time2a(&elem[5..]) } else { None };
+            let ts = if asdu_type == 33 {
+                decode_cp56time2a(&elem[5..])
+            } else {
+                None
+            };
             (Some(value), Some(q), ts)
         }
         // ---- Monitor: NVA(2) + QDS ----
         9 | 10 | 34 => {
             let nva = i16::from_le_bytes([elem[0], elem[1]]);
-            let value = DataPointValue::Normalized { value: nva as f32 / 32767.0 };
+            let value = DataPointValue::Normalized {
+                value: nva as f32 / 32767.0,
+            };
             let q = quality_from_qds(elem[2]);
             let ts = match asdu_type {
                 34 => decode_cp56time2a(&elem[3..]),
@@ -260,7 +300,9 @@ fn decode_element(
         // ---- Monitor: NVA(2) only, no QDS, no timestamp (M_ME_ND_1) ----
         21 => {
             let nva = i16::from_le_bytes([elem[0], elem[1]]);
-            let value = DataPointValue::Normalized { value: nva as f32 / 32767.0 };
+            let value = DataPointValue::Normalized {
+                value: nva as f32 / 32767.0,
+            };
             (Some(value), Some(QualityFlags::good()), None)
         }
         // ---- Monitor: SVA(2) + QDS ----
@@ -293,55 +335,101 @@ fn decode_element(
             let bcr = elem[4];
             let carry = bcr & 0x20 != 0;
             let sequence = bcr & 0x1F;
-            let value = DataPointValue::IntegratedTotal { value: counter, carry, sequence };
+            let value = DataPointValue::IntegratedTotal {
+                value: counter,
+                carry,
+                sequence,
+            };
             // BCR also carries IV/CY/CA flags but we only have IV worth surfacing
-            let q = QualityFlags { iv: bcr & 0x80 != 0, ..Default::default() };
-            let ts = if asdu_type == 37 { decode_cp56time2a(&elem[5..]) } else { None };
+            let q = QualityFlags {
+                iv: bcr & 0x80 != 0,
+                ..Default::default()
+            };
+            let ts = if asdu_type == 37 {
+                decode_cp56time2a(&elem[5..])
+            } else {
+                None
+            };
             (Some(value), Some(q), ts)
         }
         // ---- Control: SCO/DCO/RCO are 1-byte command qualifiers ----
         45 | 58 => {
             let sco = elem[0];
-            let value = DataPointValue::SinglePoint { value: sco & 0x01 != 0 };
-            let ts = if asdu_type == 58 { decode_cp56time2a(&elem[1..]) } else { None };
+            let value = DataPointValue::SinglePoint {
+                value: sco & 0x01 != 0,
+            };
+            let ts = if asdu_type == 58 {
+                decode_cp56time2a(&elem[1..])
+            } else {
+                None
+            };
             (Some(value), None, ts)
         }
         46 | 59 => {
             let dco = elem[0];
             let value = DataPointValue::DoublePoint { value: dco & 0x03 };
-            let ts = if asdu_type == 59 { decode_cp56time2a(&elem[1..]) } else { None };
+            let ts = if asdu_type == 59 {
+                decode_cp56time2a(&elem[1..])
+            } else {
+                None
+            };
             (Some(value), None, ts)
         }
         47 | 60 => {
             let rco = elem[0];
             let v = (rco & 0x03) as i8;
-            let value = DataPointValue::StepPosition { value: v, transient: false };
-            let ts = if asdu_type == 60 { decode_cp56time2a(&elem[1..]) } else { None };
+            let value = DataPointValue::StepPosition {
+                value: v,
+                transient: false,
+            };
+            let ts = if asdu_type == 60 {
+                decode_cp56time2a(&elem[1..])
+            } else {
+                None
+            };
             (Some(value), None, ts)
         }
         // ---- Control set-points: NVA / SVA / float + QOS ----
         48 | 61 => {
             let nva = i16::from_le_bytes([elem[0], elem[1]]);
-            let value = DataPointValue::Normalized { value: nva as f32 / 32767.0 };
-            let ts = if asdu_type == 61 { decode_cp56time2a(&elem[3..]) } else { None };
+            let value = DataPointValue::Normalized {
+                value: nva as f32 / 32767.0,
+            };
+            let ts = if asdu_type == 61 {
+                decode_cp56time2a(&elem[3..])
+            } else {
+                None
+            };
             (Some(value), None, ts)
         }
         49 | 62 => {
             let sva = i16::from_le_bytes([elem[0], elem[1]]);
             let value = DataPointValue::Scaled { value: sva };
-            let ts = if asdu_type == 62 { decode_cp56time2a(&elem[3..]) } else { None };
+            let ts = if asdu_type == 62 {
+                decode_cp56time2a(&elem[3..])
+            } else {
+                None
+            };
             (Some(value), None, ts)
         }
         50 | 63 => {
             let f = f32::from_le_bytes([elem[0], elem[1], elem[2], elem[3]]);
             let value = DataPointValue::ShortFloat { value: f };
-            let ts = if asdu_type == 63 { decode_cp56time2a(&elem[5..]) } else { None };
+            let ts = if asdu_type == 63 {
+                decode_cp56time2a(&elem[5..])
+            } else {
+                None
+            };
             (Some(value), None, ts)
         }
         51 | 64 => {
             let bsi = u32::from_le_bytes([elem[0], elem[1], elem[2], elem[3]]);
             let value = DataPointValue::Bitstring { value: bsi };
-            let ts = if asdu_type == 64 { decode_cp56time2a(&elem[4..]) } else { None };
+            let ts = if asdu_type == 64 {
+                decode_cp56time2a(&elem[4..])
+            } else {
+                None
+            };
             (Some(value), None, ts)
         }
         // ---- System commands: QOI / QCC are single qualifier bytes ----
@@ -369,7 +457,10 @@ pub fn parse_frame_full(data: &[u8]) -> Result<ParsedFrame, String> {
         return Err(format!("frame too short: {} bytes, need ≥ 6", data.len()));
     }
     if data[0] != 0x68 {
-        return Err(format!("invalid start byte 0x{:02X} (expected 0x68)", data[0]));
+        return Err(format!(
+            "invalid start byte 0x{:02X} (expected 0x68)",
+            data[0]
+        ));
     }
 
     let mut warnings = Vec::new();
@@ -378,7 +469,9 @@ pub fn parse_frame_full(data: &[u8]) -> Result<ParsedFrame, String> {
     if expected_total != data.len() {
         warnings.push(format!(
             "APDU length field says {} bytes ({} total), but got {} bytes",
-            apdu_length, expected_total, data.len()
+            apdu_length,
+            expected_total,
+            data.len()
         ));
     }
 
@@ -386,9 +479,14 @@ pub fn parse_frame_full(data: &[u8]) -> Result<ParsedFrame, String> {
 
     let frame = parse_apci(data).map_err(|e| e.to_string())?;
     let apci = match frame {
-        FrameType::IFrame { send_seq, recv_seq, .. } => ParsedApci::I { send_seq, recv_seq },
+        FrameType::IFrame {
+            send_seq, recv_seq, ..
+        } => ParsedApci::I { send_seq, recv_seq },
         FrameType::SFrame { recv_seq } => ParsedApci::S { recv_seq },
-        FrameType::UFrame { kind } => ParsedApci::U { kind, name: kind.name().to_string() },
+        FrameType::UFrame { kind } => ParsedApci::U {
+            kind,
+            name: kind.name().to_string(),
+        },
     };
 
     let asdu = if matches!(apci, ParsedApci::I { .. }) {
@@ -434,13 +532,19 @@ pub fn format_single_object_detail(data: &[u8]) -> Option<String> {
             // CP24Time2a 只有分钟 + 毫秒
             s.push_str(&format!(
                 " t={:02}:{:02}.{:03} (CP24)",
-                t.minute, t.millisecond / 1000, t.millisecond % 1000
+                t.minute,
+                t.millisecond / 1000,
+                t.millisecond % 1000
             ));
         } else {
             s.push_str(&format!(
                 " t={:02}-{:02} {:02}:{:02}:{:02}.{:03}",
-                t.month, t.day, t.hour, t.minute,
-                t.millisecond / 1000, t.millisecond % 1000
+                t.month,
+                t.day,
+                t.hour,
+                t.minute,
+                t.millisecond / 1000,
+                t.millisecond % 1000
             ));
         }
     }
@@ -450,26 +554,47 @@ pub fn format_single_object_detail(data: &[u8]) -> Option<String> {
 /// 把品质描述词压成紧凑串:只列置位的标志,全清为 `OK`。
 fn format_quality(q: &QualityFlags) -> String {
     let mut flags = Vec::new();
-    if q.ov { flags.push("OV"); }
-    if q.bl { flags.push("BL"); }
-    if q.sb { flags.push("SB"); }
-    if q.nt { flags.push("NT"); }
-    if q.iv { flags.push("IV"); }
-    if flags.is_empty() { "OK".to_string() } else { flags.join(",") }
+    if q.ov {
+        flags.push("OV");
+    }
+    if q.bl {
+        flags.push("BL");
+    }
+    if q.sb {
+        flags.push("SB");
+    }
+    if q.nt {
+        flags.push("NT");
+    }
+    if q.iv {
+        flags.push("IV");
+    }
+    if flags.is_empty() {
+        "OK".to_string()
+    } else {
+        flags.join(",")
+    }
 }
 
 /// Parse the ASDU portion of an I-frame, starting at byte 6.
 fn parse_asdu(data: &[u8], warnings: &mut Vec<String>) -> ParsedAsdu {
     // ASDU header is 6 bytes: type / VSQ / COT / OA / CA(2)
     if data.len() < 12 {
-        warnings.push(format!("ASDU header truncated: only {} bytes after APCI", data.len() - 6));
+        warnings.push(format!(
+            "ASDU header truncated: only {} bytes after APCI",
+            data.len() - 6
+        ));
         return ParsedAsdu {
             type_id: data.get(6).copied().unwrap_or(0),
             type_name: String::from("(truncated)"),
-            sq: false, num_objects: 0,
-            cot: 0, cot_name: String::new(),
-            negative: false, test: false,
-            originator: 0, common_address: 0,
+            sq: false,
+            num_objects: 0,
+            cot: 0,
+            cot_name: String::new(),
+            negative: false,
+            test: false,
+            originator: 0,
+            common_address: 0,
             objects: Vec::new(),
         };
     }
@@ -495,11 +620,16 @@ fn parse_asdu(data: &[u8], warnings: &mut Vec<String>) -> ParsedAsdu {
     let objects = decode_objects(type_id, sq, num_objects as usize, &data[12..], warnings);
 
     ParsedAsdu {
-        type_id, type_name,
-        sq, num_objects,
-        cot, cot_name,
-        negative, test,
-        originator, common_address,
+        type_id,
+        type_name,
+        sq,
+        num_objects,
+        cot,
+        cot_name,
+        negative,
+        test,
+        originator,
+        common_address,
         objects,
     }
 }
@@ -514,7 +644,10 @@ fn decode_objects(
     let elem_layout = match asdu_element_size(type_id) {
         Some(layout) => layout,
         None => {
-            warnings.push(format!("unsupported ASDU type {} — objects not decoded", type_id));
+            warnings.push(format!(
+                "unsupported ASDU type {} — objects not decoded",
+                type_id
+            ));
             return Vec::new();
         }
     };
@@ -537,7 +670,10 @@ fn decode_objects(
         let ioa = if sq { base_ioa + i as u32 } else { base_ioa };
 
         if offset + elem_size > body.len() {
-            warnings.push(format!("truncated at object #{} (IOA={}): need {} more bytes", i, ioa, elem_size));
+            warnings.push(format!(
+                "truncated at object #{} (IOA={}): need {} more bytes",
+                i, ioa, elem_size
+            ));
             break;
         }
         let elem = &body[offset..offset + elem_size];
@@ -663,8 +799,14 @@ mod tests {
 
     #[test]
     fn u_and_s_frames_return_none() {
-        assert_eq!(format_single_object_detail(&[0x68, 0x04, 0x07, 0x00, 0x00, 0x00]), None);
-        assert_eq!(format_single_object_detail(&[0x68, 0x04, 0x01, 0x00, 0x0A, 0x00]), None);
+        assert_eq!(
+            format_single_object_detail(&[0x68, 0x04, 0x07, 0x00, 0x00, 0x00]),
+            None
+        );
+        assert_eq!(
+            format_single_object_detail(&[0x68, 0x04, 0x01, 0x00, 0x0A, 0x00]),
+            None
+        );
     }
 
     #[test]
@@ -708,8 +850,14 @@ mod tests {
         assert_eq!(asdu.objects[0].ioa, 10);
         assert_eq!(asdu.objects[1].ioa, 11);
         assert_eq!(asdu.objects[2].ioa, 12);
-        assert!(matches!(asdu.objects[0].value, Some(DataPointValue::SinglePoint { value: true })));
-        assert!(matches!(asdu.objects[1].value, Some(DataPointValue::SinglePoint { value: false })));
+        assert!(matches!(
+            asdu.objects[0].value,
+            Some(DataPointValue::SinglePoint { value: true })
+        ));
+        assert!(matches!(
+            asdu.objects[1].value,
+            Some(DataPointValue::SinglePoint { value: false })
+        ));
     }
 
     #[test]
@@ -721,7 +869,7 @@ mod tests {
         bytes.extend_from_slice(&[0x05, 0x00, 0x00]); // IOA=5
         bytes.extend_from_slice(&3.14f32.to_le_bytes());
         bytes.push(0x00); // QDS
-        // CP56Time2a: ms=1000(0x03 0xE8), min=30, hour=12, day=29, month=4, year=26
+                          // CP56Time2a: ms=1000(0x03 0xE8), min=30, hour=12, day=29, month=4, year=26
         bytes.extend_from_slice(&[0xE8, 0x03, 30, 12, 29, 4, 26]);
         let p = parse_frame_full(&bytes).unwrap();
         let asdu = p.asdu.unwrap();
@@ -750,7 +898,10 @@ mod tests {
         assert!(!asdu.negative);
         assert_eq!(asdu.objects.len(), 1);
         assert_eq!(asdu.objects[0].ioa, 100);
-        assert!(matches!(asdu.objects[0].value, Some(DataPointValue::SinglePoint { value: true })));
+        assert!(matches!(
+            asdu.objects[0].value,
+            Some(DataPointValue::SinglePoint { value: true })
+        ));
     }
 
     #[test]
@@ -769,7 +920,10 @@ mod tests {
         assert_eq!(asdu.objects.len(), 1);
         let obj = &asdu.objects[0];
         assert_eq!(obj.ioa, 9);
-        assert!(matches!(obj.value, Some(DataPointValue::SinglePoint { value: true })));
+        assert!(matches!(
+            obj.value,
+            Some(DataPointValue::SinglePoint { value: true })
+        ));
         let ts = obj.timestamp.expect("CP24 timestamp decoded");
         assert!(ts.cp24);
         assert_eq!(ts.minute, 42);
@@ -833,16 +987,18 @@ mod tests {
     fn test_unknown_asdu_type_warns() {
         // I-frame with type 99 (unknown), VSQ=1
         let bytes = vec![
-            0x68, 0x0E, 0x00, 0x00, 0x00, 0x00,
-            0x63, 0x01, 0x03, 0x00, 0x01, 0x00,
-            0x01, 0x00, 0x00, 0xFF,
+            0x68, 0x0E, 0x00, 0x00, 0x00, 0x00, 0x63, 0x01, 0x03, 0x00, 0x01, 0x00, 0x01, 0x00,
+            0x00, 0xFF,
         ];
         let p = parse_frame_full(&bytes).unwrap();
         let asdu = p.asdu.unwrap();
         assert_eq!(asdu.type_id, 99);
         assert!(asdu.type_name.starts_with("Type"));
         assert!(asdu.objects.is_empty());
-        assert!(p.warnings.iter().any(|w| w.contains("unsupported ASDU type 99")));
+        assert!(p
+            .warnings
+            .iter()
+            .any(|w| w.contains("unsupported ASDU type 99")));
     }
 
     #[test]

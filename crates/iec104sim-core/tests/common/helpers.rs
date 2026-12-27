@@ -6,7 +6,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use iec104sim_core::data_point::{DataPointValue};
+use iec104sim_core::data_point::DataPointValue;
 use iec104sim_core::log_collector::LogCollector;
 use iec104sim_core::log_entry::{Direction, FrameLabel, LogEntry};
 use iec104sim_core::master::{MasterConnection, MasterState};
@@ -30,9 +30,16 @@ pub async fn wait_for_master_connected(
         }
         let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
         if remaining.is_zero() {
-            return Err(format!("master not connected, state={:?}", *state_rx.borrow()));
+            return Err(format!(
+                "master not connected, state={:?}",
+                *state_rx.borrow()
+            ));
         }
-        let _ = tokio::time::timeout(remaining.min(Duration::from_millis(200)), state_rx.changed()).await;
+        let _ = tokio::time::timeout(
+            remaining.min(Duration::from_millis(200)),
+            state_rx.changed(),
+        )
+        .await;
     }
 }
 
@@ -119,10 +126,7 @@ pub async fn count_iframes(log: &Arc<LogCollector>, dir: Direction, asdu_name: &
 }
 
 /// 收集所有 I-frame 的 raw_bytes(按发送顺序);用于做字节级检查。
-pub async fn collect_iframe_bytes(
-    log: &Arc<LogCollector>,
-    dir: Direction,
-) -> Vec<Vec<u8>> {
+pub async fn collect_iframe_bytes(log: &Arc<LogCollector>, dir: Direction) -> Vec<Vec<u8>> {
     log.get_all()
         .await
         .iter()

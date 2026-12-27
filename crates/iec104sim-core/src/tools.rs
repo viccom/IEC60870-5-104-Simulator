@@ -7,10 +7,7 @@ pub fn parse_hex_string(s: &str) -> Result<Vec<u8>, ToolError> {
     }
     (0..cleaned.len())
         .step_by(2)
-        .map(|i| {
-            u8::from_str_radix(&cleaned[i..i + 2], 16)
-                .map_err(|_| ToolError::InvalidHexChar)
-        })
+        .map(|i| u8::from_str_radix(&cleaned[i..i + 2], 16).map_err(|_| ToolError::InvalidHexChar))
         .collect()
 }
 

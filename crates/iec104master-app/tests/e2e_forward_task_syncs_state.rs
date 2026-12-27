@@ -78,9 +78,7 @@ async fn n_zero_dp_frame_propagates_to_state_common_addresses() {
                 let ctrl1 = buf[i + 2];
                 if ctrl1 & 0x03 == 0x03 {
                     if ctrl1 == 0x07 {
-                        let _ = sock
-                            .write_all(&[0x68, 0x04, 0x0B, 0x00, 0x00, 0x00])
-                            .await;
+                        let _ = sock.write_all(&[0x68, 0x04, 0x0B, 0x00, 0x00, 0x00]).await;
                     }
                 } else if ctrl1 & 0x01 == 0 {
                     peer_ssn = peer_ssn.wrapping_add(1);
@@ -143,7 +141,9 @@ async fn n_zero_dp_frame_propagates_to_state_common_addresses() {
         while let Some(ev) = flush_rx.recv().await {
             let (added, all_cas) = {
                 let mut guard = connections_clone.write().await;
-                let Some(c) = guard.get_mut(&id_clone) else { break };
+                let Some(c) = guard.get_mut(&id_clone) else {
+                    break;
+                };
                 let added = c.connection.extend_configured_cas(&ev.new_cas);
                 if !added.is_empty() {
                     c.common_addresses.extend(added.iter().copied());

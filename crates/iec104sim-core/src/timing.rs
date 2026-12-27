@@ -49,15 +49,58 @@ pub fn correct_timing(input: TimingParams) -> (TimingParams, Vec<TimingCorrectio
     let w_max = ((2u32 * k as u32) / 3).max(1) as u16;
     let w = input.w.clamp(1, w_max);
 
-    let out = TimingParams { t0, t1, t2, t3, k, w };
+    let out = TimingParams {
+        t0,
+        t1,
+        t2,
+        t3,
+        k,
+        w,
+    };
 
     let mut changes = Vec::new();
-    if t0 != input.t0 { changes.push(TimingCorrection { field: "t0".into(), from: input.t0, to: t0 }); }
-    if t1 != input.t1 { changes.push(TimingCorrection { field: "t1".into(), from: input.t1, to: t1 }); }
-    if t2 != input.t2 { changes.push(TimingCorrection { field: "t2".into(), from: input.t2, to: t2 }); }
-    if t3 != input.t3 { changes.push(TimingCorrection { field: "t3".into(), from: input.t3, to: t3 }); }
-    if k != input.k { changes.push(TimingCorrection { field: "k".into(), from: input.k as u32, to: k as u32 }); }
-    if w != input.w { changes.push(TimingCorrection { field: "w".into(), from: input.w as u32, to: w as u32 }); }
+    if t0 != input.t0 {
+        changes.push(TimingCorrection {
+            field: "t0".into(),
+            from: input.t0,
+            to: t0,
+        });
+    }
+    if t1 != input.t1 {
+        changes.push(TimingCorrection {
+            field: "t1".into(),
+            from: input.t1,
+            to: t1,
+        });
+    }
+    if t2 != input.t2 {
+        changes.push(TimingCorrection {
+            field: "t2".into(),
+            from: input.t2,
+            to: t2,
+        });
+    }
+    if t3 != input.t3 {
+        changes.push(TimingCorrection {
+            field: "t3".into(),
+            from: input.t3,
+            to: t3,
+        });
+    }
+    if k != input.k {
+        changes.push(TimingCorrection {
+            field: "k".into(),
+            from: input.k as u32,
+            to: k as u32,
+        });
+    }
+    if w != input.w {
+        changes.push(TimingCorrection {
+            field: "w".into(),
+            from: input.w as u32,
+            to: w as u32,
+        });
+    }
 
     (out, changes)
 }
@@ -67,7 +110,14 @@ mod tests {
     use super::*;
 
     fn p(t0: u32, t1: u32, t2: u32, t3: u32, k: u16, w: u16) -> TimingParams {
-        TimingParams { t0, t1, t2, t3, k, w }
+        TimingParams {
+            t0,
+            t1,
+            t2,
+            t3,
+            k,
+            w,
+        }
     }
 
     #[test]
@@ -83,7 +133,14 @@ mod tests {
         let (out, changes) = correct_timing(p(30, 15, 20, 20, 12, 8));
         assert_eq!(out.t2, 14);
         assert_eq!(out.t1, 15); // anchor untouched
-        assert_eq!(changes, vec![TimingCorrection { field: "t2".into(), from: 20, to: 14 }]);
+        assert_eq!(
+            changes,
+            vec![TimingCorrection {
+                field: "t2".into(),
+                from: 20,
+                to: 14
+            }]
+        );
     }
 
     #[test]
@@ -91,7 +148,14 @@ mod tests {
         let (out, changes) = correct_timing(p(30, 15, 10, 8, 12, 8));
         assert_eq!(out.t3, 16);
         assert_eq!(out.t1, 15);
-        assert_eq!(changes, vec![TimingCorrection { field: "t3".into(), from: 8, to: 16 }]);
+        assert_eq!(
+            changes,
+            vec![TimingCorrection {
+                field: "t3".into(),
+                from: 8,
+                to: 16
+            }]
+        );
     }
 
     #[test]
@@ -139,7 +203,14 @@ mod tests {
         let (out, changes) = correct_timing(p(0, 15, 10, 20, 12, 8));
         assert_eq!(out.t0, 1);
         assert_eq!((out.t1, out.t2, out.t3), (15, 10, 20));
-        assert_eq!(changes, vec![TimingCorrection { field: "t0".into(), from: 0, to: 1 }]);
+        assert_eq!(
+            changes,
+            vec![TimingCorrection {
+                field: "t0".into(),
+                from: 0,
+                to: 1
+            }]
+        );
     }
 
     #[test]
@@ -149,13 +220,22 @@ mod tests {
         assert_eq!(out.t1, 5);
         assert_eq!(out.t2, 4);
         assert_eq!(out.t3, 20);
-        assert_eq!(changes.iter().filter(|c| c.field == "t2" || c.field == "t3").count(), 1);
+        assert_eq!(
+            changes
+                .iter()
+                .filter(|c| c.field == "t2" || c.field == "t3")
+                .count(),
+            1
+        );
     }
 
     #[test]
     fn master_config_normalize_timing_corrects_and_reports() {
         let mut cfg = crate::master::MasterConfig {
-            t1: 15, t2: 20, t3: 8, ..Default::default()
+            t1: 15,
+            t2: 20,
+            t3: 8,
+            ..Default::default()
         };
         let changes = cfg.normalize_timing();
         assert_eq!((cfg.t1, cfg.t2, cfg.t3), (15, 14, 16));
@@ -165,10 +245,24 @@ mod tests {
 
     #[test]
     fn slave_timing_config_normalize_corrects_and_reports() {
-        let mut t = crate::slave::ProtocolTimingConfig { t1: 15, t2: 20, t3: 20, k: 12, w: 8, t0: 30 };
+        let mut t = crate::slave::ProtocolTimingConfig {
+            t1: 15,
+            t2: 20,
+            t3: 20,
+            k: 12,
+            w: 8,
+            t0: 30,
+        };
         let changes = t.normalize();
         assert_eq!(t.t2, 14);
-        assert_eq!(changes, vec![TimingCorrection { field: "t2".into(), from: 20, to: 14 }]);
+        assert_eq!(
+            changes,
+            vec![TimingCorrection {
+                field: "t2".into(),
+                from: 20,
+                to: 14
+            }]
+        );
     }
 
     #[test]

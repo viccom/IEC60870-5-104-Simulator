@@ -170,7 +170,9 @@ impl AsduTypeId {
             Self::MDpNa1 | Self::MDpTa1 | Self::MDpTb1 => DataCategory::DoublePoint,
             Self::MStNa1 | Self::MStTa1 | Self::MStTb1 => DataCategory::StepPosition,
             Self::MBoNa1 | Self::MBoTb1 => DataCategory::Bitstring,
-            Self::MMeNa1 | Self::MMeTa1 | Self::MMeTd1 | Self::MMeNd1 => DataCategory::NormalizedMeasured,
+            Self::MMeNa1 | Self::MMeTa1 | Self::MMeTd1 | Self::MMeNd1 => {
+                DataCategory::NormalizedMeasured
+            }
             Self::MMeNb1 | Self::MMeTb1 | Self::MMeTe1 => DataCategory::ScaledMeasured,
             Self::MMeNc1 | Self::MMeTc1 | Self::MMeTf1 => DataCategory::FloatMeasured,
             Self::MItNa1 | Self::MItTb1 => DataCategory::IntegratedTotals,
@@ -254,12 +256,7 @@ impl AsduTypeId {
     pub fn is_cp24(&self) -> bool {
         matches!(
             self,
-            Self::MSpTa1
-                | Self::MDpTa1
-                | Self::MStTa1
-                | Self::MMeTa1
-                | Self::MMeTb1
-                | Self::MMeTc1
+            Self::MSpTa1 | Self::MDpTa1 | Self::MStTa1 | Self::MMeTa1 | Self::MMeTb1 | Self::MMeTc1
         )
     }
 
@@ -537,7 +534,10 @@ impl QualityFlags {
     }
 
     pub fn invalid() -> Self {
-        Self { iv: true, ..Default::default() }
+        Self {
+            iv: true,
+            ..Default::default()
+        }
     }
 
     /// 公共品质位 BL/SB/NT/IV 组装到 QDS/SIQ/DIQ 的高 4 位
@@ -631,7 +631,11 @@ mod tests {
         assert_eq!(nd.category(), DataCategory::NormalizedMeasured);
         assert!(!nd.is_timestamped(), "ND 不带时标");
         assert_eq!(nd.timestamped_variant(), None, "ND 无带时标变体");
-        assert_eq!(nd.untimestamped_variant(), AsduTypeId::MMeNd1, "untimestamped 恒等");
+        assert_eq!(
+            nd.untimestamped_variant(),
+            AsduTypeId::MMeNd1,
+            "untimestamped 恒等"
+        );
     }
 
     #[test]
@@ -639,7 +643,10 @@ mod tests {
         assert_eq!(AsduTypeId::MSpNa1.category(), DataCategory::SinglePoint);
         assert_eq!(AsduTypeId::MSpTb1.category(), DataCategory::SinglePoint);
         assert_eq!(AsduTypeId::MMeNc1.category(), DataCategory::FloatMeasured);
-        assert_eq!(AsduTypeId::MItNa1.category(), DataCategory::IntegratedTotals);
+        assert_eq!(
+            AsduTypeId::MItNa1.category(),
+            DataCategory::IntegratedTotals
+        );
     }
 
     #[test]
@@ -687,8 +694,14 @@ mod tests {
 
     #[test]
     fn test_timestamped_variant_for_control_and_none_for_system() {
-        assert_eq!(AsduTypeId::CScNa1.timestamped_variant(), Some(AsduTypeId::CScTa1));
-        assert_eq!(AsduTypeId::CScTa1.untimestamped_variant(), AsduTypeId::CScNa1);
+        assert_eq!(
+            AsduTypeId::CScNa1.timestamped_variant(),
+            Some(AsduTypeId::CScTa1)
+        );
+        assert_eq!(
+            AsduTypeId::CScTa1.untimestamped_variant(),
+            AsduTypeId::CScNa1
+        );
         assert_eq!(AsduTypeId::CIcNa1.timestamped_variant(), None);
         assert_eq!(AsduTypeId::MSpTb1.timestamped_variant(), None);
     }
@@ -697,12 +710,42 @@ mod tests {
     fn test_cp24_types_full_matrix() {
         // (TypeID, 枚举, NA 基类型, 分类)
         let cases = [
-            (2u8, AsduTypeId::MSpTa1, AsduTypeId::MSpNa1, DataCategory::SinglePoint),
-            (4, AsduTypeId::MDpTa1, AsduTypeId::MDpNa1, DataCategory::DoublePoint),
-            (6, AsduTypeId::MStTa1, AsduTypeId::MStNa1, DataCategory::StepPosition),
-            (10, AsduTypeId::MMeTa1, AsduTypeId::MMeNa1, DataCategory::NormalizedMeasured),
-            (12, AsduTypeId::MMeTb1, AsduTypeId::MMeNb1, DataCategory::ScaledMeasured),
-            (14, AsduTypeId::MMeTc1, AsduTypeId::MMeNc1, DataCategory::FloatMeasured),
+            (
+                2u8,
+                AsduTypeId::MSpTa1,
+                AsduTypeId::MSpNa1,
+                DataCategory::SinglePoint,
+            ),
+            (
+                4,
+                AsduTypeId::MDpTa1,
+                AsduTypeId::MDpNa1,
+                DataCategory::DoublePoint,
+            ),
+            (
+                6,
+                AsduTypeId::MStTa1,
+                AsduTypeId::MStNa1,
+                DataCategory::StepPosition,
+            ),
+            (
+                10,
+                AsduTypeId::MMeTa1,
+                AsduTypeId::MMeNa1,
+                DataCategory::NormalizedMeasured,
+            ),
+            (
+                12,
+                AsduTypeId::MMeTb1,
+                AsduTypeId::MMeNb1,
+                DataCategory::ScaledMeasured,
+            ),
+            (
+                14,
+                AsduTypeId::MMeTc1,
+                AsduTypeId::MMeNc1,
+                DataCategory::FloatMeasured,
+            ),
         ];
         for (id, ta, na, cat) in cases {
             assert_eq!(AsduTypeId::from_u8(id), Some(ta), "from_u8({})", id);
@@ -713,7 +756,12 @@ mod tests {
             assert_eq!(ta.category(), cat);
             assert_eq!(ta.untimestamped_variant(), na);
             // TA 不参与 NA→TB 派生:自身没有 timestamped_variant。
-            assert_eq!(ta.timestamped_variant(), None, "{:?} has no derived variant", ta);
+            assert_eq!(
+                ta.timestamped_variant(),
+                None,
+                "{:?} has no derived variant",
+                ta
+            );
             // NA 的 CP56 派生目标保持 TB,不被 CP24 变体劫持。
             assert!(!na.timestamped_variant().unwrap().is_cp24());
         }

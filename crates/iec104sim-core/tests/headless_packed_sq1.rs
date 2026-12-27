@@ -31,7 +31,9 @@ async fn five_consecutive_sp_packed_into_single_asdu() {
         let st = stations.get_mut(&1).unwrap();
         for ioa in 1..=5u32 {
             let p = st.data_points.get_mut(ioa, AsduTypeId::MSpNa1).unwrap();
-            p.value = DataPointValue::SinglePoint { value: ioa % 2 == 0 };
+            p.value = DataPointValue::SinglePoint {
+                value: ioa % 2 == 0,
+            };
             st.data_points.mark_changed(ioa, AsduTypeId::MSpNa1);
             changed.push((ioa, AsduTypeId::MSpNa1));
         }
@@ -46,7 +48,11 @@ async fn five_consecutive_sp_packed_into_single_asdu() {
         .find(|f| f.len() >= 16 && f[6] == 1 && (f[7] & 0x80) != 0)
         .cloned();
     let frame = packed.expect("应有 VSQ.SQ=1 的 M_SP_NA_1 打包帧");
-    assert_eq!(frame[7], 0x85, "VSQ 应为 0x85 (SQ=1 + n=5),实际 {:#04x}", frame[7]);
+    assert_eq!(
+        frame[7], 0x85,
+        "VSQ 应为 0x85 (SQ=1 + n=5),实际 {:#04x}",
+        frame[7]
+    );
     // IOA 仅写一份(IOA1=1,即 [01,00,00]),后面跟 5 个 SIQ。
     assert_eq!(&frame[12..15], &[1, 0, 0], "IOA 应只写第一个 (1)");
     // 5 个 SIQ:value=ioa%2==0
@@ -90,8 +96,15 @@ async fn non_consecutive_ioas_fallback_to_per_point() {
 
     // 期望:3 个独立的 type=1 帧 (n=1)。无论 SQ 位如何,只要每帧 n=1 即代表"逐点"。
     let frames = collect_iframe_bytes(&pair.log, Direction::Rx).await;
-    let sp_frames: Vec<_> = frames.iter().filter(|f| f.len() >= 16 && f[6] == 1).collect();
-    assert!(sp_frames.len() >= 3, "至少 3 个 SP 帧,实际 {}", sp_frames.len());
+    let sp_frames: Vec<_> = frames
+        .iter()
+        .filter(|f| f.len() >= 16 && f[6] == 1)
+        .collect();
+    assert!(
+        sp_frames.len() >= 3,
+        "至少 3 个 SP 帧,实际 {}",
+        sp_frames.len()
+    );
     // 不应出现 n>1 的合并帧:VSQ 低 7 位即对象数。
     for (i, f) in sp_frames.iter().enumerate() {
         let n = f[7] & 0x7F;
@@ -125,7 +138,9 @@ async fn auto_packing_disabled_uses_per_point() {
     sleep(Duration::from_millis(400)).await;
 
     let frames = collect_iframe_bytes(&pair.log, Direction::Rx).await;
-    let packed = frames.iter().any(|f| f.len() >= 8 && f[6] == 1 && (f[7] & 0x80) != 0);
+    let packed = frames
+        .iter()
+        .any(|f| f.len() >= 8 && f[6] == 1 && (f[7] & 0x80) != 0);
     assert!(!packed, "auto_packing=false 不应出现打包帧");
 
     pair.shutdown().await;

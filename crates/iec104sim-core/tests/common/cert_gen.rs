@@ -59,8 +59,7 @@ pub fn generate() -> TestCerts {
         .signed_by(&server_key, &ca_cert, &ca_key)
         .unwrap();
 
-    let mut client_params =
-        CertificateParams::new(vec!["IEC104 Test Client".to_string()]).unwrap();
+    let mut client_params = CertificateParams::new(vec!["IEC104 Test Client".to_string()]).unwrap();
     client_params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ClientAuth];
     client_params
         .distinguished_name
@@ -96,8 +95,18 @@ pub fn write_to_dir(certs: &TestCerts, dir: &Path) -> CertPaths {
     std::fs::write(&paths.client_cert, &certs.client_cert_pem).unwrap();
     std::fs::write(&paths.client_key, &certs.client_key_pem).unwrap();
 
-    make_pkcs12(&paths.server_cert, &paths.server_key, &paths.server_pkcs12, PKCS12_PASS);
-    make_pkcs12(&paths.client_cert, &paths.client_key, &paths.client_pkcs12, PKCS12_PASS);
+    make_pkcs12(
+        &paths.server_cert,
+        &paths.server_key,
+        &paths.server_pkcs12,
+        PKCS12_PASS,
+    );
+    make_pkcs12(
+        &paths.client_cert,
+        &paths.client_key,
+        &paths.client_pkcs12,
+        PKCS12_PASS,
+    );
 
     paths
 }

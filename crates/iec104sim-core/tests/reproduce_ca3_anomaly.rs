@@ -71,13 +71,9 @@ async fn reproduce_production_gi_log_no_ca3() {
                     // STARTDT_ACT = 0x07 → STARTDT_CON = 0x0B
                     // TESTFR_ACT = 0x43 → TESTFR_CON = 0x83
                     if ctrl1 == 0x07 {
-                        let _ = sock
-                            .write_all(&[0x68, 0x04, 0x0B, 0x00, 0x00, 0x00])
-                            .await;
+                        let _ = sock.write_all(&[0x68, 0x04, 0x0B, 0x00, 0x00, 0x00]).await;
                     } else if ctrl1 == 0x43 {
-                        let _ = sock
-                            .write_all(&[0x68, 0x04, 0x83, 0x00, 0x00, 0x00])
-                            .await;
+                        let _ = sock.write_all(&[0x68, 0x04, 0x83, 0x00, 0x00, 0x00]).await;
                     }
                 } else if frame_type_i {
                     // master 发的 I 帧: byte 6 = TypeID
@@ -242,9 +238,7 @@ async fn slave_replies_actcon_with_own_ca_master_learns_it() {
                 let ctrl1 = buf[i + 2];
                 if ctrl1 & 0x03 == 0x03 {
                     if ctrl1 == 0x07 {
-                        let _ = sock
-                            .write_all(&[0x68, 0x04, 0x0B, 0x00, 0x00, 0x00])
-                            .await;
+                        let _ = sock.write_all(&[0x68, 0x04, 0x0B, 0x00, 0x00, 0x00]).await;
                     }
                 } else if ctrl1 & 0x01 == 0 {
                     peer_ssn = peer_ssn.wrapping_add(1);
@@ -348,9 +342,7 @@ async fn n_zero_dp_frame_ca_is_still_learned() {
                 let ctrl1 = buf[i + 2];
                 if ctrl1 & 0x03 == 0x03 {
                     if ctrl1 == 0x07 {
-                        let _ = sock
-                            .write_all(&[0x68, 0x04, 0x0B, 0x00, 0x00, 0x00])
-                            .await;
+                        let _ = sock.write_all(&[0x68, 0x04, 0x0B, 0x00, 0x00, 0x00]).await;
                     }
                 } else if ctrl1 & 0x01 == 0 {
                     peer_ssn = peer_ssn.wrapping_add(1);

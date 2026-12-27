@@ -69,7 +69,13 @@ async fn slave_withholds_iframes_until_startdt() {
         .unwrap();
     // Fast cyclic transmission so several ticks elapse during the test.
     slave
-        .set_cyclic_config(1, CyclicConfig { enabled: true, interval_ms: 100 })
+        .set_cyclic_config(
+            1,
+            CyclicConfig {
+                enabled: true,
+                interval_ms: 100,
+            },
+        )
         .await
         .unwrap();
     slave.start().await.unwrap();
@@ -105,9 +111,7 @@ async fn slave_withholds_iframes_until_startdt() {
 
     // --- After STARTDT: I-frames must flow. ---
     for _ in 0..5 {
-        slave
-            .queue_spontaneous(1, &[(3, AsduTypeId::MSpNa1)])
-            .await;
+        slave.queue_spontaneous(1, &[(3, AsduTypeId::MSpNa1)]).await;
         sleep(Duration::from_millis(120)).await;
     }
     let after = count_i_frames(&mut stream);

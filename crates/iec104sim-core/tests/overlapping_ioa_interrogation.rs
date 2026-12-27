@@ -29,13 +29,17 @@ fn build_station_with_overlap() -> Station {
             asdu_type: AsduTypeId::MMeNc1,
             category: DataCategory::FloatMeasured,
             name: String::new(),
-            comment: String::new(), mapping: None,
-            command_qualifier: None, select_before_operate: None
+            comment: String::new(),
+            mapping: None,
+            command_qualifier: None,
+            select_before_operate: None,
         });
         st.data_points.insert(DataPoint::with_value(
             ioa,
             AsduTypeId::MMeNc1,
-            DataPointValue::ShortFloat { value: 12.5 + ioa as f32 },
+            DataPointValue::ShortFloat {
+                value: 12.5 + ioa as f32,
+            },
         ));
 
         st.object_defs.push(InformationObjectDef {
@@ -43,13 +47,19 @@ fn build_station_with_overlap() -> Station {
             asdu_type: AsduTypeId::MItNa1,
             category: DataCategory::IntegratedTotals,
             name: String::new(),
-            comment: String::new(), mapping: None,
-            command_qualifier: None, select_before_operate: None
+            comment: String::new(),
+            mapping: None,
+            command_qualifier: None,
+            select_before_operate: None,
         });
         st.data_points.insert(DataPoint::with_value(
             ioa,
             AsduTypeId::MItNa1,
-            DataPointValue::IntegratedTotal { value: 1000 + ioa as i32, carry: false, sequence: 0 },
+            DataPointValue::IntegratedTotal {
+                value: 1000 + ioa as i32,
+                carry: false,
+                sequence: 0,
+            },
         ));
     }
     st
@@ -63,7 +73,10 @@ async fn gi_then_ci_keeps_float_and_counter_at_same_ioa() {
         port,
         ..Default::default()
     });
-    slave.add_station(build_station_with_overlap()).await.unwrap();
+    slave
+        .add_station(build_station_with_overlap())
+        .await
+        .unwrap();
     slave.start().await.unwrap();
     sleep(Duration::from_millis(300)).await;
 
@@ -82,11 +95,23 @@ async fn gi_then_ci_keeps_float_and_counter_at_same_ioa() {
     {
         let data = master.received_data.read().await;
         let map = data.ca_map(1).expect("CA=1 map missing after GI");
-        assert!(map.get(100, AsduTypeId::MMeNc1).is_some(), "float@100 missing after GI");
-        assert!(map.get(101, AsduTypeId::MMeNc1).is_some(), "float@101 missing after GI");
+        assert!(
+            map.get(100, AsduTypeId::MMeNc1).is_some(),
+            "float@100 missing after GI"
+        );
+        assert!(
+            map.get(101, AsduTypeId::MMeNc1).is_some(),
+            "float@101 missing after GI"
+        );
         // GI 不召唤累积量 (M_IT) — counter 此时尚未到达。
-        assert!(map.get(100, AsduTypeId::MItNa1).is_none(), "counter@100 不应被 GI 带回");
-        assert!(map.get(101, AsduTypeId::MItNa1).is_none(), "counter@101 不应被 GI 带回");
+        assert!(
+            map.get(100, AsduTypeId::MItNa1).is_none(),
+            "counter@100 不应被 GI 带回"
+        );
+        assert!(
+            map.get(101, AsduTypeId::MItNa1).is_none(),
+            "counter@101 不应被 GI 带回"
+        );
     }
 
     // 2) Counter Interrogation — must NOT evict float entries at the same IOAs.
@@ -95,11 +120,22 @@ async fn gi_then_ci_keeps_float_and_counter_at_same_ioa() {
     {
         let data = master.received_data.read().await;
         let map = data.ca_map(1).expect("CA=1 map missing after CI");
-        assert!(map.get(100, AsduTypeId::MItNa1).is_some(), "counter@100 missing after CI");
-        assert!(map.get(100, AsduTypeId::MMeNc1).is_some(),
-            "float@100 should still exist after CI — backend must key by (ioa, asdu_type)");
-        assert!(map.get(101, AsduTypeId::MItNa1).is_some(), "counter@101 missing after CI");
-        assert!(map.get(101, AsduTypeId::MMeNc1).is_some(), "float@101 should still exist after CI");
+        assert!(
+            map.get(100, AsduTypeId::MItNa1).is_some(),
+            "counter@100 missing after CI"
+        );
+        assert!(
+            map.get(100, AsduTypeId::MMeNc1).is_some(),
+            "float@100 should still exist after CI — backend must key by (ioa, asdu_type)"
+        );
+        assert!(
+            map.get(101, AsduTypeId::MItNa1).is_some(),
+            "counter@101 missing after CI"
+        );
+        assert!(
+            map.get(101, AsduTypeId::MMeNc1).is_some(),
+            "float@101 should still exist after CI"
+        );
     }
 
     // 3) Another GI — must NOT evict counter entries either.
@@ -108,9 +144,14 @@ async fn gi_then_ci_keeps_float_and_counter_at_same_ioa() {
     {
         let data = master.received_data.read().await;
         let map = data.ca_map(1).expect("CA=1 map missing after GI#2");
-        assert!(map.get(100, AsduTypeId::MMeNc1).is_some(), "float@100 missing after GI#2");
-        assert!(map.get(100, AsduTypeId::MItNa1).is_some(),
-            "counter@100 should still exist after GI#2");
+        assert!(
+            map.get(100, AsduTypeId::MMeNc1).is_some(),
+            "float@100 missing after GI#2"
+        );
+        assert!(
+            map.get(100, AsduTypeId::MItNa1).is_some(),
+            "counter@100 should still exist after GI#2"
+        );
     }
 
     master.disconnect().await.unwrap();

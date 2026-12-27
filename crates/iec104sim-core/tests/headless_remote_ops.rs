@@ -4,8 +4,8 @@
 mod common;
 use common::harness::Pair;
 use common::helpers::{
-    count_iframes, master_point_value, slave_point_value, wait_for_ioa_count,
-    wait_for_log_event, DEFAULT_TIMEOUT, SHORT_TIMEOUT,
+    count_iframes, master_point_value, slave_point_value, wait_for_ioa_count, wait_for_log_event,
+    DEFAULT_TIMEOUT, SHORT_TIMEOUT,
 };
 
 use iec104sim_core::data_point::{DataPoint, DataPointValue};
@@ -29,7 +29,10 @@ async fn smoke_pair_and_gi() {
 /// 总召唤应答开关=false 时,master 发 GI 后 SHORT_TIMEOUT 内不应收到任何点。
 #[tokio::test]
 async fn gi_silenced_when_answer_off() {
-    let ops = RemoteOperationConfig { answer_general_interrogation: false, ..Default::default() };
+    let ops = RemoteOperationConfig {
+        answer_general_interrogation: false,
+        ..Default::default()
+    };
     let pair = Pair::spawn(ops).await;
 
     let initial_seq = pair.master.conn.received_data.read().await.current_seq();
@@ -47,7 +50,10 @@ async fn gi_silenced_when_answer_off() {
 /// 累积量召唤应答开关=false 时静默。
 #[tokio::test]
 async fn ci_silenced_when_answer_off() {
-    let ops = RemoteOperationConfig { answer_counter_interrogation: false, ..Default::default() };
+    let ops = RemoteOperationConfig {
+        answer_counter_interrogation: false,
+        ..Default::default()
+    };
     let pair = Pair::spawn(ops).await;
 
     let before = pair.master.conn.received_data.read().await.current_seq();
@@ -77,7 +83,9 @@ async fn command_silenced_but_slave_value_updated() {
     loop {
         sleep(Duration::from_millis(400)).await;
         let cur = pair.master.conn.received_data.read().await.current_seq();
-        if cur == last { break; }
+        if cur == last {
+            break;
+        }
         last = cur;
     }
 
@@ -93,7 +101,8 @@ async fn command_silenced_but_slave_value_updated() {
     let seq_before = pair.master.conn.received_data.read().await.current_seq();
 
     // 发命令(direct execute)
-    pair.master.conn
+    pair.master
+        .conn
         .send_single_command(1, want, false, 1, 0, 6)
         .await
         .unwrap();
@@ -103,8 +112,11 @@ async fn command_silenced_but_slave_value_updated() {
     let slave_val = slave_point_value(&pair.slave.server, 1, 1, AsduTypeId::MSpNa1)
         .await
         .unwrap();
-    assert_eq!(slave_val, DataPointValue::SinglePoint { value: want },
-        "slave 值应已被命令修改");
+    assert_eq!(
+        slave_val,
+        DataPointValue::SinglePoint { value: want },
+        "slave 值应已被命令修改"
+    );
 
     // 2) master.received_data 没有任何更新 (seq 不前进)。
     let seq_after = pair.master.conn.received_data.read().await.current_seq();
@@ -114,7 +126,10 @@ async fn command_silenced_but_slave_value_updated() {
     let master_val = master_point_value(&pair.master.conn, 1, 1, AsduTypeId::MSpNa1)
         .await
         .unwrap();
-    assert_eq!(master_val, initial, "master 端应仍是 initial 值,因为没有 spontaneous 回送");
+    assert_eq!(
+        master_val, initial,
+        "master 端应仍是 initial 值,因为没有 spontaneous 回送"
+    );
 
     pair.shutdown().await;
 }
@@ -122,7 +137,10 @@ async fn command_silenced_but_slave_value_updated() {
 /// gi_include_timestamped=true:GI 响应中 master 应同时收到 NA 和 TB 类型的点。
 #[tokio::test]
 async fn gi_includes_timestamped() {
-    let ops = RemoteOperationConfig { gi_include_timestamped: true, ..Default::default() };
+    let ops = RemoteOperationConfig {
+        gi_include_timestamped: true,
+        ..Default::default()
+    };
     let pair = Pair::spawn(ops).await;
 
     pair.master.conn.send_interrogation(1).await.unwrap();
@@ -145,7 +163,10 @@ async fn gi_includes_timestamped() {
 #[tokio::test]
 async fn sp_sync_with_tb_emits_both_frames() {
     let ops = RemoteOperationConfig {
-        sync_tb_by_category: SyncTbByCategory { sp: true, ..Default::default() },
+        sync_tb_by_category: SyncTbByCategory {
+            sp: true,
+            ..Default::default()
+        },
         ..Default::default()
     };
     let pair = Pair::spawn(ops).await;
@@ -163,7 +184,8 @@ async fn sp_sync_with_tb_emits_both_frames() {
         p.value = DataPointValue::SinglePoint { value: true };
         st.data_points.mark_changed(1, AsduTypeId::MSpNa1);
     }
-    pair.slave.server
+    pair.slave
+        .server
         .queue_spontaneous(1, &[(1, AsduTypeId::MSpNa1)])
         .await;
 
@@ -198,7 +220,8 @@ async fn spontaneous_monitoring_log_includes_current_value() {
             DataPointValue::SinglePoint { value: true },
         ));
     }
-    pair.slave.server
+    pair.slave
+        .server
         .queue_spontaneous(1, &[(512, AsduTypeId::MSpTb1)])
         .await;
 
@@ -244,7 +267,8 @@ async fn command_ack_cot_configurable() {
     pair.log.clear().await;
 
     // 发命令(direct execute)
-    pair.master.conn
+    pair.master
+        .conn
         .send_single_command(1, true, false, 1, 0, 6)
         .await
         .unwrap();
@@ -257,7 +281,8 @@ async fn command_ack_cot_configurable() {
         if e.direction != Direction::Rx {
             continue;
         }
-        if !matches!(e.frame_label, iec104sim_core::log_entry::FrameLabel::IFrame(ref s) if s.contains("C_SC")) {
+        if !matches!(e.frame_label, iec104sim_core::log_entry::FrameLabel::IFrame(ref s) if s.contains("C_SC"))
+        {
             continue;
         }
         if let Some(bytes) = e.raw_bytes {

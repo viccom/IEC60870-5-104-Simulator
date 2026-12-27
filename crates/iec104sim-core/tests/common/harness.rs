@@ -9,9 +9,7 @@ use std::sync::Arc;
 
 use iec104sim_core::log_collector::LogCollector;
 use iec104sim_core::master::{MasterConfig, MasterConnection, MasterState};
-use iec104sim_core::slave::{
-    RemoteOperationConfig, SlaveServer, SlaveTransportConfig, Station,
-};
+use iec104sim_core::slave::{RemoteOperationConfig, SlaveServer, SlaveTransportConfig, Station};
 
 use super::helpers::{wait_for_master_connected, DEFAULT_TIMEOUT};
 
@@ -66,7 +64,11 @@ impl SlaveBuilder {
 
     /// 启动 server,返回拥有句柄。`station` 已预填 `points_per_category` 个默认点。
     pub async fn spawn(self) -> SlaveHarness {
-        let port = if self.port == 0 { free_port() } else { self.port };
+        let port = if self.port == 0 {
+            free_port()
+        } else {
+            self.port
+        };
         let transport = SlaveTransportConfig {
             bind_address: "127.0.0.1".to_string(),
             port,
@@ -88,7 +90,12 @@ impl SlaveBuilder {
         server.start().await.expect("slave start");
         // 给 listener 一个 tick 时间就绪。集成测试中实测 ~50 ms 足够,但保守 200 ms。
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
-        SlaveHarness { server, port, ca: self.ca, log }
+        SlaveHarness {
+            server,
+            port,
+            ca: self.ca,
+            log,
+        }
     }
 }
 
@@ -114,7 +121,11 @@ pub struct MasterBuilder {
 
 impl MasterBuilder {
     pub fn new(port: u16, ca: u16) -> Self {
-        Self { port, ca, log: None }
+        Self {
+            port,
+            ca,
+            log: None,
+        }
     }
     pub fn with_log(mut self, log: Arc<LogCollector>) -> Self {
         self.log = Some(log);
